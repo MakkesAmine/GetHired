@@ -1,0 +1,39 @@
+[project]
+name = "gethired"
+version = "0.1.0"
+description = "Candidate-side tool: explainable CV scoring, CV-offer matching and a private skills quiz."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "numpy>=2",
+    "pandas>=2.2",
+    "pyarrow>=18",
+    "scikit-learn>=1.5",
+    "lightgbm>=4.5",
+    "torch>=2.5",
+    "matplotlib>=3.9",
+    "mlflow>=3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+    "pre-commit>=4",
+    "jupytext>=1.16",
+    "nbconvert>=7.16",
+    "nbclient>=0.10",
+    "ipykernel>=6.29",
+    "psutil>=6",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["exploration"]

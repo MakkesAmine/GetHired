@@ -1,0 +1,24 @@
+# Private working files: never published (only a complete README is).
+*.md
+!README.md
+
+# Data and environments
+data/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.env
+.env.*
+!.env.example
+
+# Trained models and experiment tracking
+models/
+mlruns/
+mlflow.db
+.pytest_cache/
+.ruff_cache/
+
+# Early exploration: only the download scripts are published (the notebooks stay private)
+exploration/notebooks/
+exploration/run_notebooks.py
+exploration/common.py
