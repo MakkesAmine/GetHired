@@ -1,0 +1,37 @@
+[project]
+name = "gethired-training"
+version = "0.1.0"
+description = "GPU training for GetHired: skill extraction and embeddings."
+requires-python = ">=3.12,<3.13"
+# Kept apart from the application: only training needs a graphics card.
+dependencies = [
+    "torch>=2.15",
+    "transformers>=4.55",
+    "sentence-transformers>=5",
+    "datasets>=3",
+    "accelerate>=1",
+    "faiss-cpu>=1.9",
+    "numpy>=2",
+    "pandas>=2.2",
+    "pyarrow>=18",
+    "scikit-learn>=1.5",
+    "matplotlib>=3.9",
+    "mlflow>=3",
+    "jupytext>=1.16",
+    "nbconvert>=7.16",
+    "nbclient>=0.10",
+    "ipykernel>=6.29",
+    "psutil>=6",
+]
+
+[tool.uv]
+package = false
+
+# PyTorch built for CUDA 13.2, from the official PyTorch index.
+[[tool.uv.index]]
+name = "pytorch-cuda"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cuda" }
