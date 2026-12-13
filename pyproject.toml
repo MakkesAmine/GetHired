@@ -12,6 +12,9 @@ dependencies = [
     "torch>=2.5",
     "matplotlib>=3.9",
     "mlflow>=3",
+    "pdfplumber>=0.11",
+    "python-docx>=1.1",
+    "transformers>=5.27,<6",
 ]
 
 [dependency-groups]
@@ -24,6 +27,7 @@ dev = [
     "nbclient>=0.10",
     "ipykernel>=6.29",
     "psutil>=6",
+    "reportlab>=4",
 ]
 
 [tool.uv]
@@ -37,3 +41,7 @@ addopts = "--import-mode=importlib"
 [tool.ruff]
 line-length = 100
 extend-exclude = ["exploration"]
+
+[tool.ruff.lint]
+# Long word lists read better as one string split on spaces than as one literal per word.
+extend-ignore = ["SIM905"]

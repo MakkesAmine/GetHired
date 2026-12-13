@@ -1,0 +1,319 @@
+"""Reads a CV file (PDF or Word) into clean text.
+
+Text that a person cannot see is left out of the analysis and reported: white text on a white
+background, tiny text, text placed outside the page, and Word's "hidden" text. Such text is used
+to slip keywords past screening software, so it must not raise a score here.
+
+Not detected: PDF text drawn in "invisible" rendering mode, which scanned documents also use for
+their legitimate text layer.
+"""
+
+import re
+import zipfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import pdfplumber
+from docx import Document as WordDocument
+from docx.oxml.ns import qn
+from docx.text.paragraph import Paragraph
+from docx.text.run import Run
+from pdfplumber.utils import extract_text
+
+from core.cleaning import clean_text
+
+MAX_BYTES = 5_000_000
+MAX_PAGES = 10
+MAX_UNPACKED_BYTES = 50_000_000
+MIN_FONT_SIZE = 4.0
+MIN_READABLE_CHARACTERS = 50  # below this, a PDF is a picture of a CV
+# Two letters further apart than this share of the font size belong to two words. A fixed
+# distance would glue words together in small or tightly set text, as LaTeX produces.
+WORD_SPACING = 0.15
+
+# Two columns are separated by at least this much blank space (in points).
+COLUMN_GAP = 14
+MIN_COLUMN_LINES = 5
+MAX_CROSSING_SHARE = 0.2
+
+DATE_WORDS = re.compile(r"(19|20)\d{2}|\b(present|présent|aujourd|current)", re.IGNORECASE)
+FALLBACK_TAG = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
+
+
+class UnreadableDocument(ValueError):
+    """The file cannot be analysed. `reason` is a code the interface translates."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+@dataclass(frozen=True)
+class HiddenText:
+    reason: str  # "white", "tiny", "off_page" or "hidden"
+    text: str
+
+
+@dataclass(frozen=True)
+class Document:
+    text: str
+    pages: int | None  # None for Word files, which have no fixed pages
+    hidden: list[HiddenText]
+    scanned: bool
+
+
+def read_document(path) -> Document:
+    """The format is read from the file's content, not from its name."""
+    path = Path(path)
+    if path.stat().st_size > MAX_BYTES:
+        raise UnreadableDocument("too_large")
+    with path.open("rb") as file:
+        start = file.read(5)
+    if start == b"%PDF-":
+        return _read_pdf(path)
+    if start.startswith(b"PK\x03\x04"):
+        return _read_docx(path)
+    raise UnreadableDocument("unknown_format")
+
+
+def _report(hidden: dict[str, str]) -> list[HiddenText]:
+    cleaned = ((reason, clean_text(text)) for reason, text in hidden.items())
+    return [HiddenText(reason, text) for reason, text in cleaned if text]
+
+
+# PDF
+
+
+def _read_pdf(path: Path) -> Document:
+    try:
+        with pdfplumber.open(path) as pdf:
+            pages = len(pdf.pages)
+            if pages == 0:
+                raise UnreadableDocument("damaged")
+            if pages > MAX_PAGES:
+                raise UnreadableDocument("too_many_pages")
+            texts = []
+            hidden: dict[str, str] = {}
+            for page in pdf.pages:
+                text, concealed = _read_page(page)
+                texts.append(text)
+                for reason, words in concealed.items():
+                    hidden[reason] = f"{hidden.get(reason, '')}\n{words}"
+    except UnreadableDocument:
+        raise
+    except Exception as error:  # the PDF parser raises many unrelated types on damaged files
+        raise UnreadableDocument("damaged") from error
+    text = clean_text("\n".join(texts))
+    return Document(text, pages, _report(hidden), scanned=len(text) < MIN_READABLE_CHARACTERS)
+
+
+def _read_page(page) -> tuple[str, dict[str, str]]:
+    """The visible text of a page, and the invisible text by reason."""
+    coloured = _coloured_areas(page)
+    concealed: dict[str, list] = {}
+    for char in page.chars:
+        reason = _hidden_reason(char, page.bbox, coloured)
+        if reason:
+            concealed.setdefault(reason, []).append(char)
+    visible = page.filter(
+        lambda item: item["object_type"] != "char"
+        or _hidden_reason(item, page.bbox, coloured) is None
+    )
+    text = _layout_text(visible.extract_words(x_tolerance_ratio=WORD_SPACING), page.width)
+    return text, {
+        reason: extract_text(chars, x_tolerance_ratio=WORD_SPACING)
+        for reason, chars in concealed.items()
+    }
+
+
+def _hidden_reason(char, page_box, coloured) -> str | None:
+    left, top, right, bottom = page_box
+    if char["x1"] <= left or char["x0"] >= right or char["bottom"] <= top or char["top"] >= bottom:
+        return "off_page"
+    if char["size"] < MIN_FONT_SIZE:
+        return "tiny"
+    if _is_white(char.get("non_stroking_color")):
+        x = (char["x0"] + char["x1"]) / 2
+        y = (char["top"] + char["bottom"]) / 2
+        if not any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in coloured):
+            return "white"
+    return None
+
+
+def _is_white(colour) -> bool:
+    values = colour if isinstance(colour, (list, tuple)) else (colour,)
+    if not values or not all(isinstance(value, (int, float)) for value in values):
+        return False
+    if len(values) == 4:  # CMYK: white is "no ink"
+        return all(value <= 0.05 for value in values)
+    return len(values) in (1, 3) and all(value >= 0.95 for value in values)
+
+
+def _coloured_areas(page) -> list[tuple]:
+    """Where white text can be read: filled shapes that are not white, and pictures."""
+    shapes = [
+        shape
+        for shape in page.rects + page.curves
+        if shape.get("fill") and not _is_white(shape.get("non_stroking_color"))
+    ]
+    return [(item["x0"], item["top"], item["x1"], item["bottom"]) for item in shapes + page.images]
+
+
+def _layout_text(words: list[dict], width: float) -> str:
+    """Lines from top to bottom; two columns are read one after the other."""
+    lines = _group_lines(words)
+    gap = _column_gap(lines, width)
+    if gap is None:
+        return "\n".join(_join(line) for line in lines)
+    output, left, right = [], [], []
+    for line in lines:
+        if _crosses(line, gap):  # a heading over both columns ends the block above it
+            output += left + right + [_join(line)]
+            left, right = [], []
+            continue
+        for side, column in ((left, _before(line, gap)), (right, _after(line, gap))):
+            if column:
+                side.append(_join(column))
+    return "\n".join(output + left + right)
+
+
+def _group_lines(words: list[dict]) -> list[list[dict]]:
+    lines: list[list[dict]] = []
+    for word in sorted(words, key=lambda word: (word["bottom"], word["x0"])):
+        if lines and word["bottom"] - lines[-1][0]["bottom"] <= 3:
+            lines[-1].append(word)
+        else:
+            lines.append([word])
+    return [sorted(line, key=lambda word: word["x0"]) for line in lines]
+
+
+def _join(words: list[dict]) -> str:
+    return " ".join(word["text"] for word in words)
+
+
+def _before(line, x):
+    return [word for word in line if word["x1"] <= x]
+
+
+def _after(line, x):
+    return [word for word in line if word["x0"] >= x]
+
+
+def _crosses(line, x) -> bool:
+    """True when the line runs through position x without a column-sized blank there."""
+    before, after = _before(line, x), _after(line, x)
+    if len(before) + len(after) < len(line):
+        return True
+    return bool(before and after) and after[0]["x0"] - before[-1]["x1"] < COLUMN_GAP
+
+
+def _column_gap(lines, width: float) -> float | None:
+    """The position of the blank strip between two columns, or None for a single column."""
+    best = None
+    for x in range(int(width * 0.2), int(width * 0.8), 3):
+        crossing = sum(_crosses(line, x) for line in lines)
+        if crossing > MAX_CROSSING_SHARE * len(lines) or (best and crossing >= best[0]):
+            continue
+        whole = [line for line in lines if not _crosses(line, x)]
+        sides = [
+            [_join(column) for line in whole if (column := cut(line, x))]
+            for cut in (_before, _after)
+        ]
+        if all(len(side) >= MIN_COLUMN_LINES and not _is_date_margin(side) for side in sides):
+            best = (crossing, x)
+    return best[1] if best else None
+
+
+def _is_date_margin(texts: list[str]) -> bool:
+    """Dates set apart in a margin belong to the line beside them, not to a column of their own."""
+    dates = sum(len(text) <= 30 and bool(DATE_WORDS.search(text)) for text in texts)
+    return dates > 0.6 * len(texts)
+
+
+# Word
+
+
+def _read_docx(path: Path) -> Document:
+    try:
+        with zipfile.ZipFile(path) as archive:
+            if sum(member.file_size for member in archive.infolist()) > MAX_UNPACKED_BYTES:
+                raise UnreadableDocument("too_large")
+            if "word/document.xml" not in archive.namelist():
+                raise UnreadableDocument("unknown_format")
+        word = WordDocument(str(path))
+        headers = [s.header for s in word.sections if not s.header.is_linked_to_previous]
+        footers = [s.footer for s in word.sections if not s.footer.is_linked_to_previous]
+        blocks = [(h, h._element) for h in headers]
+        blocks.append((word._body, word.element.body))
+        blocks += [(f, f._element) for f in footers]
+
+        lines = []
+        hidden: dict[str, str] = {}
+        for container, root in blocks:
+            for element in root.iter(qn("w:p")):
+                if any(parent.tag == FALLBACK_TAG for parent in element.iterancestors()):
+                    continue  # Word stores each text box twice; this is the old-format copy
+                lines.append(_read_paragraph(Paragraph(element, container), hidden))
+    except UnreadableDocument:
+        raise
+    except Exception as error:
+        raise UnreadableDocument("damaged") from error
+    text = clean_text("\n".join(lines))
+    return Document(text, None, _report(hidden), scanned=not text)
+
+
+def _read_paragraph(paragraph: Paragraph, hidden: dict[str, str]) -> str:
+    """The visible text of one paragraph; invisible runs are added to `hidden`."""
+    visible = []
+    for element in paragraph._p.iter(qn("w:r")):
+        # A text box sits inside a run: its own runs belong to its own paragraphs.
+        if next(element.iterancestors(qn("w:p"))) is not paragraph._p:
+            continue
+        run = Run(element, paragraph)
+        text = run.text
+        reason = _run_hidden_reason(run, paragraph) if text.strip() else None
+        if reason:
+            hidden[reason] = hidden.get(reason, "") + text
+        else:
+            visible.append(text)
+    return "".join(visible)
+
+
+def _run_hidden_reason(run: Run, paragraph: Paragraph) -> str | None:
+    fonts = [run.font]
+    fonts += [style.font for style in (run.style, paragraph.style) if style is not None]
+
+    def setting(read):
+        return next((value for font in fonts if (value := read(font)) is not None), None)
+
+    if setting(lambda font: font.hidden):
+        return "hidden"
+    size = setting(lambda font: font.size)
+    if size is not None and size.pt < MIN_FONT_SIZE:
+        return "tiny"
+    colour = setting(lambda font: font.color.rgb)
+    pale = colour is not None and min(bytes.fromhex(str(colour))) >= 0xF2
+    if pale and not _on_coloured_background(run._r):
+        return "white"
+    return None
+
+
+def _on_coloured_background(element) -> bool:
+    while element is not None:
+        if element.tag == qn("w:txbxContent"):  # a box may have a dark fill of its own
+            return True
+        for name in ("w:rPr", "w:pPr", "w:tcPr", "w:tblPr"):
+            properties = element.find(qn(name))
+            if properties is None:
+                continue
+            shading = properties.find(qn("w:shd"))
+            fill = "auto" if shading is None else shading.get(qn("w:fill"), "auto")
+            if fill.upper() not in ("AUTO", "FFFFFF"):
+                return True
+            highlight = properties.find(qn("w:highlight"))
+            if highlight is not None and highlight.get(qn("w:val")) not in ("white", "none"):
+                return True
+            if properties.find(qn("w:tblStyle")) is not None:  # table styles can colour cells
+                return True
+        element = element.getparent()
+    return False

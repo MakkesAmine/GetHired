@@ -73,6 +73,9 @@ def word_predictions(
     return tags
 
 
+WORD = re.compile(r"\w+['’](?=\w)|\w+|[^\w\s]")  # one word or one punctuation mark
+
+
 def split_words(text: str) -> list[str]:
     """Words and punctuation, as in the annotated data; "d'Excel" gives "d'" and "Excel".
 
@@ -80,7 +83,7 @@ def split_words(text: str) -> list[str]:
     they are kept for marking skills by hand.
     """
     text = html.unescape(text).replace("[", "(").replace("]", ")")
-    return re.findall(r"\w+['’](?=\w)|\w+|[^\w\s]", text)
+    return WORD.findall(text)
 
 
 def write_brackets(tokens: Sequence[str], spans: Iterable[Span]) -> str:
