@@ -619,7 +619,7 @@ print("saved to models/matching, and the saved model gives the same scores")
 #   than any of ours over all pairs. Figures computed that way flatter whoever learns the ads.
 # - **For one given ad**, our model ranks the better CV higher **60 %** of the time on CVs never
 #   seen and **63 %** on ads never seen; the weights set by hand, 59 % and 60 %; chance, 50 %.
-#   The gain is clear only on ads never seen. On CVs never seen it is +0.7 point, and its interval
+#   The gain is clear only on ads never seen. On CVs never seen it is +0.6 point, and its interval
 #   contains zero.
 # - **Showing more of the required skills stops raising the model's score** above half of them,
 #   because the labels themselves do not rise above a quarter. No way of training changes that.
@@ -630,3 +630,6 @@ print("saved to models/matching, and the saved model gives the same scores")
 # - **The reranker is dropped**: it adds nothing on the same-ad measure.
 # - **Limits**: English, mostly IT, noisy labels, no licence stated. The score says how well a CV
 #   answers the text of an ad, never the chances of being hired.
+# - **In the application** (decided after this notebook): the score shown is the one by the written
+#   rules, with the points of each item, and the learned model appears beside it as a rank. A
+#   candidate who adds a required skill must see the score move.

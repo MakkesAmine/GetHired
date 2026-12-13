@@ -1,5 +1,7 @@
 """The command line, with stand-ins for the models."""
 
+import re
+
 import numpy as np
 import pytest
 from docx import Document as WordDocument
@@ -78,18 +80,30 @@ class FakeModel:
     def score(self, signals):
         return 50
 
-    def effects(self, signals):
-        return dict.fromkeys(signals, 1.0)
 
-
-def test_shows_no_effect_for_what_the_ad_does_not_ask(tmp_path, capsys):
+def test_the_rules_give_the_mark_and_the_model_only_a_reference(tmp_path, capsys):
     cv, ad = files(tmp_path)
 
     main([cv, ad, "--lang", "en"], load=lambda: (FakeFinder(), FakeEmbedder(), FakeModel()))
 
-    lines = {line.strip().split("  ")[0]: line for line in capsys.readouterr().out.splitlines()}
-    assert "not asked" in lines["Degree"] and "raises" not in lines["Degree"]
-    assert "raises" in lines["Required skills"]
+    printed = capsys.readouterr().out
+    mark = printed.index("Match with the ad: ")
+    reference = printed.index("Trained model, for reference: better than 50% of the CV-ad pairs")
+    assert mark < reference
+    assert "50/100" not in printed
+
+
+def test_shows_the_points_each_asked_item_earns(tmp_path, capsys):
+    cv, ad = files(tmp_path)
+
+    main([cv, ad, "--lang", "en"], load=fake_models)
+
+    match = capsys.readouterr().out.split("Match with the ad: ")[1]
+    score = int(match.split("/")[0])
+    earned = [int(got) for got in re.findall(r"(\d+)/\d+ {3}", match)]
+    assert len(earned) == 3 and sum(earned) == score  # skills, closeness, experience
+    degree = next(line for line in match.splitlines() if "Degree" in line)
+    assert "not asked" in degree and "/" not in degree
 
 
 def test_speaks_french_by_default(tmp_path, capsys):
@@ -167,14 +181,3 @@ def test_explains_a_missing_key_before_loading_the_models(tmp_path, capsys):
 
     assert main([cv, "--llm", "groq", "--lang", "en"], load=never, connect=no_key) == 1
     assert "GROQ_API_KEY" in capsys.readouterr().out
-
-
-def test_a_rank_given_by_the_model_is_not_shown_as_a_mark(tmp_path, capsys):
-    cv, ad = files(tmp_path)
-
-    main([cv, ad, "--lang", "en"], load=lambda: (FakeFinder(), FakeEmbedder(), FakeModel()))
-
-    printed = capsys.readouterr().out
-    assert "better than 50% of the CV-ad pairs studied" in printed
-    assert "50/100" not in printed
-    assert "Fixed rules:" in printed

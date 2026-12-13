@@ -24,9 +24,3 @@ class MatchModel:
         """
         raw = self.booster.predict(self._row(signals))[0]
         return int(min(100, np.searchsorted(self.percentiles, raw, side="right")))
-
-    def effects(self, signals: dict[str, float]) -> dict[str, float]:
-        """How much each signal pushes this score up (positive) or down, compared with the
-        average pair. In the model's own units: only the signs and relative sizes matter."""
-        parts = self.booster.predict(self._row(signals), pred_contrib=True)[0][:-1]
-        return dict(zip(self.features, map(float, parts)))

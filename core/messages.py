@@ -138,9 +138,8 @@ REPORT = {
         "cv_score": "Note du CV : {score}/100",
         "to_fix": "À améliorer, du plus important au moins important :",
         "match": "Correspondance avec l'offre : {score}/100",
-        "match_rank": "Correspondance avec l'offre, selon le modèle : mieux que {score} % des "
-        "paires CV-offre étudiées",
-        "by_rules": "Selon les règles fixes : {score}/100",
+        "model_rank": "Repère du modèle entraîné : mieux que {score} % des paires CV-offre "
+        "étudiées",
         "meaning_note": "La note dit à quel point le CV répond au texte de l'offre, pas les "
         "chances d'être embauché.",
         "required_skills": "Compétences demandées",
@@ -156,16 +155,13 @@ REPORT = {
         "years": "{have} an(s) pour {asked} demandés",
         "enough": "suffisant",
         "not_enough": "en dessous de la demande",
-        "raises": "fait monter la note",
-        "lowers": "fait baisser la note",
     },
     "en": {
         "cv_score": "CV score: {score}/100",
         "to_fix": "To fix, the most important first:",
         "match": "Match with the ad: {score}/100",
-        "match_rank": "Match with the ad, by the model: better than {score}% of the CV-ad pairs "
+        "model_rank": "Trained model, for reference: better than {score}% of the CV-ad pairs "
         "studied",
-        "by_rules": "Fixed rules: {score}/100",
         "meaning_note": "The score says how well the CV answers the text of the ad, not the "
         "chances of being hired.",
         "required_skills": "Required skills",
@@ -181,8 +177,6 @@ REPORT = {
         "years": "{have} year(s) for {asked} asked",
         "enough": "enough",
         "not_enough": "below what is asked",
-        "raises": "raises the score",
-        "lowers": "lowers the score",
     },
 }
 

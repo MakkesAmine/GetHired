@@ -6,7 +6,15 @@ import numpy as np
 import pytest
 
 from core.extraction import Skill
-from core.matching import Profile, hand_score, missing_skills, read_cv, signals, windows
+from core.matching import (
+    Profile,
+    hand_points,
+    hand_score,
+    missing_skills,
+    read_cv,
+    signals,
+    windows,
+)
 from core.offer import read_offer, split_requirements
 
 OFFER = """Data analyst
@@ -173,3 +181,32 @@ def test_the_hand_score_goes_from_zero_to_a_hundred():
     assert hand_score(dict.fromkeys(names, 0.0)) == 0
     only_required = {**dict.fromkeys(names, 0.0), "required_skills": 1.0}
     assert hand_score(only_required) == round(100 * 0.35 / 0.85)
+
+
+SIGNALS = ["required_skills", "optional_skills", "meaning", "experience", "degree", "languages"]
+
+
+def test_the_points_of_what_is_asked_add_up_to_the_score():
+    """Whatever the signals: worths add up to 100, points to the score, none above its worth."""
+    rng = np.random.default_rng(0)
+    for _ in range(500):
+        values = [0, 0.2, 1 / 3, 0.5, 2 / 3, 0.875, 1, math.nan]
+        found = {name: float(rng.choice(values)) for name in SIGNALS}
+        found["meaning"] = float(rng.uniform(0.2, 0.6))
+
+        points = hand_points(found)
+
+        assert set(points) == {name for name in SIGNALS if not math.isnan(found[name])}
+        assert sum(worth for _, worth in points.values()) == 100
+        assert sum(got for got, _ in points.values()) == hand_score(found)
+        assert all(0 <= got <= worth for got, worth in points.values())
+
+
+def test_everything_shown_earns_all_the_points_and_nothing_earns_none():
+    found = {**dict.fromkeys(SIGNALS, 1.0), "optional_skills": 0.0, "degree": math.nan}
+
+    points = hand_points(found)
+
+    assert points["optional_skills"][0] == 0
+    assert all(got == worth for name, (got, worth) in points.items() if name != "optional_skills")
+

@@ -9,7 +9,6 @@ with personal data masked, are then sent to Groq. `--llm ollama` asks a model on
 """
 
 import argparse
-import math
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -19,7 +18,14 @@ from core.cv_score import score_cv
 from core.judge import ConcreteResultJudge
 from core.llm import PROVIDERS, LlmNotReady
 from core.llm import connect as connect_llm
-from core.matching import MEANING_RANGE, hand_score, missing_skills, read_cv, signals
+from core.matching import (
+    MEANING_RANGE,
+    hand_points,
+    hand_score,
+    missing_skills,
+    read_cv,
+    signals,
+)
 from core.messages import CATEGORIES, LANGUAGE_MODEL, NOT_FOUND, REPORT, UNREADABLE
 from core.offer import read_offer
 from core.reading import UnreadableDocument, read_document
@@ -52,11 +58,10 @@ def cv_report(document, finder, language: str, judge=None) -> list[str]:
 
 
 def match_report(cv, offer, model, language: str) -> list[str]:
+    """The score comes from the written rules; the trained model is only shown beside it."""
     text = REPORT[language]
     found = signals(cv, offer)
-    by_rules = hand_score(found)
-    score = model.score(found) if model else by_rules
-    effects = model.effects(found) if model else {}
+    points = hand_points(found)
     missing = dict(zip(("required_skills", "optional_skills"), missing_skills(cv, offer)))
     asked = {
         "required_skills": [skill for skill in offer.skills if skill.key],
@@ -83,15 +88,13 @@ def match_report(cv, offer, model, language: str) -> list[str]:
             return text["not_asked"]
         return text["enough"] if found[name] >= 1 else text["not_enough"]
 
-    # The model gives a rank among pairs, the rules a mark out of 100: not the same unit.
-    lines = [text["match_rank" if model else "match"].format(score=score)]
-    if model:
-        lines.append(text["by_rules"].format(score=by_rules))
+    lines = [text["match"].format(score=hand_score(found))]
+    if model:  # a rank among pairs, not a mark: another unit
+        lines.append(text["model_rank"].format(score=model.score(found)))
     lines += [text["meaning_note"], ""]
     for name in found:
-        effect = 0.0 if math.isnan(found[name]) else effects.get(name, 0.0)  # no arrow if unasked
-        arrow = text["raises"] if effect > 0.005 else text["lowers"] if effect < -0.005 else ""
-        lines.append(f"  {text[name]:<26}{describe(name):<28}{arrow}".rstrip())
+        earned = "{}/{}".format(*points[name]) if name in points else "—"
+        lines.append(f"  {text[name]:<26}{earned:>6}   {describe(name)}")
         if missing.get(name):
             lines.append(f"      {text['missing'].format(names=', '.join(missing[name]))}")
     return lines

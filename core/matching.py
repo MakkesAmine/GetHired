@@ -18,9 +18,10 @@ from core.sections import split_sections
 
 WINDOW_WORDS = 60  # notebook 11: windows of 60 words beat sentences and whole documents
 
-# The hand-set reference, fixed before any model saw the labels. A trained model is compared
-# with it in notebook 14. They add up to 0.85: the plan also gave 0.10 to a reranker and 0.05
-# to the sector, two signals that were dropped, so the average is taken over what remains.
+# The written rules that give the application's score, fixed before any model saw the labels;
+# notebook 14 compares a trained model with them. They add up to 0.85: the plan also gave 0.10
+# to a reranker and 0.05 to the sector, two signals that were dropped, so each weight counts
+# for its share of what is asked.
 HAND_WEIGHTS = {
     "required_skills": 0.35,
     "optional_skills": 0.10,
@@ -115,10 +116,29 @@ def signals(cv: Profile, offer: Profile) -> dict[str, float]:
     }
 
 
-def hand_score(found: dict[str, float]) -> int:
-    """The weighted average of the signals the ad asks about, out of 100."""
+def _shared_out(exact: list[float], total: int) -> list[int]:
+    """Whole numbers close to `exact` that add up to `total`: the largest fractions round up."""
+    whole = [int(value) for value in exact]
+    by_fraction = sorted(range(len(exact)), key=lambda i: whole[i] - exact[i])
+    for i in by_fraction[: total - sum(whole)]:
+        whole[i] += 1
+    return whole
+
+
+def hand_points(found: dict[str, float]) -> dict[str, tuple[int, int]]:
+    """For each signal the ad asks about: (points earned, points it is worth).
+
+    The worths follow HAND_WEIGHTS and add up to 100; the points add up to the score.
+    """
     low, high = MEANING_RANGE
     scaled = {**found, "meaning": float(np.clip((found["meaning"] - low) / (high - low), 0, 1))}
-    used = [name for name in HAND_WEIGHTS if not math.isnan(scaled.get(name, math.nan))]
-    total = sum(HAND_WEIGHTS[name] for name in used)
-    return round(100 * sum(HAND_WEIGHTS[name] * scaled[name] for name in used) / total)
+    asked = [name for name in HAND_WEIGHTS if not math.isnan(scaled.get(name, math.nan))]
+    total = sum(HAND_WEIGHTS[name] for name in asked)
+    worths = _shared_out([100 * HAND_WEIGHTS[name] / total for name in asked], 100)
+    exact = [worth * scaled[name] for name, worth in zip(asked, worths)]
+    return dict(zip(asked, zip(_shared_out(exact, round(sum(exact))), worths)))
+
+
+def hand_score(found: dict[str, float]) -> int:
+    """The score by the written rules, out of 100: the points of what the ad asks."""
+    return sum(earned for earned, _ in hand_points(found).values())

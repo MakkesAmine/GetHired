@@ -43,11 +43,3 @@ def test_it_reads_the_signals_by_name_and_ignores_the_others(tmp_path):
     assert model.score({"degree": 1.0, "meaning": 0.4, "required_skills": 0.8}) == model.score(
         signals
     )
-
-
-def test_says_what_raises_and_what_lowers_the_score(tmp_path):
-    model = saved_model(tmp_path)
-
-    effects = model.effects({"required_skills": 1.0, "meaning": 0.0})
-
-    assert effects["required_skills"] > 0 > effects["meaning"]
