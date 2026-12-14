@@ -93,3 +93,8 @@ def test_finds_the_spoken_languages_named():
 )
 def test_notices_a_driving_licence(text, expected):
     assert mentions_driving_licence(text) is expected
+
+
+@pytest.mark.parametrize("text", ["2019 till 2022", "2019 until 2022", "2019 \u2010 2022"])
+def test_reads_other_ways_of_writing_a_period(text):
+    assert years_worked(text, this_year=2026) == 3

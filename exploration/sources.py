@@ -27,12 +27,22 @@ class Source:
     files: tuple[File, ...] = ()
     fetcher: str | None = None  # name of a custom fetcher in download.py
     long: bool = False  # slow: only downloaded when asked by name
+    repo: str = ""  # for the "github_tree" fetcher: every file of this repository...
+    commit: str = ""  # ...as it was at this commit
 
 
 def hf(repo: str, name: str, size_mb: float | None = None) -> File:
     size = None if size_mb is None else int(size_mb * 1e6)
     return File(f"https://huggingface.co/datasets/{repo}/resolve/main/{name}", name, size)
 
+
+def github(repo: str, commit: str, path: str, size: int) -> File:
+    url = f"https://raw.githubusercontent.com/{repo}/{commit}/{path}"
+    return File(url, path.split("/")[-1], size)
+
+
+AUDIT = "nusratrita/resume-job-benchmark-audit"
+AUDIT_COMMIT = "bd227e1762e2e88c55267c7854af5777687a2aa6"
 
 SOURCES: tuple[Source, ...] = (
     Source(
@@ -193,5 +203,30 @@ SOURCES: tuple[Source, ...] = (
         use="Which skills are essential or optional for each occupation.",
         fetcher="esco_relations",
         long=True,
+    ),
+    Source(
+        id="human-labels-audit",
+        title="Human labels on resume-job-fit pairs (benchmark audit, Rita 2026)",
+        licence="MIT (the repository's LICENSE); the paper is CC BY 4.0",
+        provenance="150 test pairs relabelled without seeing the dataset label by the author, 40 "
+        "of them by a second person; IDs only, no text. Preprint, not peer reviewed "
+        "(doi 10.21203/rs.3.rs-11697563/v1).",
+        use="Check the matching score against human judgments.",
+        files=(
+            github(AUDIT, AUDIT_COMMIT, "release/labels/author_labels.csv", 7030),
+            github(AUDIT, AUDIT_COMMIT, "release/labels/second_annotator_labels.csv", 1542),
+            github(AUDIT, AUDIT_COMMIT, "release/labels/self_check_labels.csv", 1278),
+        ),
+    ),
+    Source(
+        id="vacancy-resume-matching",
+        title="Vacancy-resume matching with recruiter rankings (Vanetik and Kogan, 2023)",
+        licence="GPL-3.0 (the repository's LICENSE)",
+        provenance="65 anonymised CVs of real people (.docx) and 5 vacancies; two annotators "
+        "ranked the vacancies for the first 30 CVs. Information 14(8), 468.",
+        use="Private check of CV reading and scores. Never republished, never sent to a model online.",
+        fetcher="github_tree",
+        repo="NataliaVanetik/vacancy-resume-matching-dataset",
+        commit="7ee8f043c6e31ee94cb67f5e60b069901b533adf",
     ),
 )

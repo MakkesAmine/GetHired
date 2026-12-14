@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -267,7 +268,33 @@ def fetch_esco_relations(source: Source, http: httpx.Client) -> None:
     write_manifest(source, manifest)
 
 
-FETCHERS = {"arbeitnow": fetch_arbeitnow, "esco": fetch_esco, "esco_relations": fetch_esco_relations}
+def fetch_github_tree(source: Source, http: httpx.Client) -> None:
+    """Every file of a repository at one commit, checked against the commit's own fingerprints."""
+    api = f"https://api.github.com/repos/{source.repo}/git/trees/{source.commit}"
+    tree = get_json(http, api, {"recursive": "1"})
+    if tree.get("truncated"):
+        raise SystemExit("the list of files is incomplete")
+    manifest = read_manifest(source)
+    root = folder(source).resolve()
+    files = [item for item in tree["tree"] if item["type"] == "blob"]
+    for item in files:
+        target = (root / item["path"]).resolve()
+        if not target.is_relative_to(root):
+            raise SystemExit(f"a file would land outside its folder: {item['path']}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not is_complete(target, item["size"]):
+            url = f"https://raw.githubusercontent.com/{source.repo}/{source.commit}/{quote(item['path'])}"
+            manifest["files"][item["path"]] = fetch_file(http, File(url, item["path"]), target)
+            write_manifest(source, manifest)
+        content = target.read_bytes()
+        if hashlib.sha1(b"blob %d\0" % len(content) + content).hexdigest() != item["sha"]:
+            raise SystemExit(f"{item['path']} is not the file of the repository")
+    write_manifest(source, manifest)
+    print(f"  {len(files)} files, all identical to commit {source.commit[:7]}")
+
+
+FETCHERS = {"arbeitnow": fetch_arbeitnow, "esco": fetch_esco, "esco_relations": fetch_esco_relations,
+            "github_tree": fetch_github_tree}
 
 
 def status(source: Source) -> str:

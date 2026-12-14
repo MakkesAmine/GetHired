@@ -5,7 +5,8 @@ background, tiny text, text placed outside the page, and Word's "hidden" text. S
 to slip keywords past screening software, so it must not raise a score here.
 
 Not detected: PDF text drawn in "invisible" rendering mode, which scanned documents also use for
-their legitimate text layer.
+their legitimate text layer; and, in a Word file that draws a large coloured shape, white text,
+because the file does not say which words fall on the shape. A PDF does, and is judged exactly.
 """
 
 import re
@@ -38,6 +39,15 @@ MAX_CROSSING_SHARE = 0.2
 
 DATE_WORDS = re.compile(r"(19|20)\d{2}|\b(present|présent|aujourd|current)", re.IGNORECASE)
 FALLBACK_TAG = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
+OLD_SHAPES = "{urn:schemas-microsoft-com:vml}"
+SHAPE_PROPERTIES = "{http://schemas.microsoft.com/office/word/2010/wordprocessingShape}spPr"
+PICTURE = "{http://schemas.openxmlformats.org/drawingml/2006/picture}pic"
+POINTS_PER_UNIT = {"pt": 1.0, "in": 72.0, "cm": 28.35, "mm": 2.835, "px": 0.75}
+EMU_PER_POINT = 12700
+# A drawn shape this large, in points, can hold text.
+MIN_AREA_WIDTH, MIN_AREA_HEIGHT = 100, 30
+# A stray symbol in white or in a tiny size is a leftover of layout, not a trick.
+MIN_HIDDEN_CHARACTERS = 3
 
 
 class UnreadableDocument(ValueError):
@@ -78,7 +88,11 @@ def read_document(path) -> Document:
 
 def _report(hidden: dict[str, str]) -> list[HiddenText]:
     cleaned = ((reason, clean_text(text)) for reason, text in hidden.items())
-    return [HiddenText(reason, text) for reason, text in cleaned if text]
+    return [
+        HiddenText(reason, text)
+        for reason, text in cleaned
+        if sum(character.isalnum() for character in text) >= MIN_HIDDEN_CHARACTERS
+    ]
 
 
 # PDF
@@ -246,6 +260,9 @@ def _read_docx(path: Path) -> Document:
         blocks = [(h, h._element) for h in headers]
         blocks.append((word._body, word.element.body))
         blocks += [(f, f._element) for f in footers]
+        page = word.element.find(qn("w:background"))
+        coloured = page is not None and _is_coloured(page.get(qn("w:color"), "white"))
+        coloured = coloured or any(_draws_coloured_area(root) for _, root in blocks)
 
         lines = []
         hidden: dict[str, str] = {}
@@ -253,7 +270,7 @@ def _read_docx(path: Path) -> Document:
             for element in root.iter(qn("w:p")):
                 if any(parent.tag == FALLBACK_TAG for parent in element.iterancestors()):
                     continue  # Word stores each text box twice; this is the old-format copy
-                lines.append(_read_paragraph(Paragraph(element, container), hidden))
+                lines.append(_read_paragraph(Paragraph(element, container), hidden, coloured))
     except UnreadableDocument:
         raise
     except Exception as error:
@@ -262,7 +279,63 @@ def _read_docx(path: Path) -> Document:
     return Document(text, None, _report(hidden), scanned=not text)
 
 
-def _read_paragraph(paragraph: Paragraph, hidden: dict[str, str]) -> str:
+def _is_coloured(colour: str) -> bool:
+    """False for white and nearly white, whatever way the file writes it."""
+    name = colour.split()[0].lstrip("#").lower() if colour.strip() else "white"
+    if len(name) == 3:
+        name = "".join(character * 2 for character in name)
+    if re.fullmatch(r"[0-9a-f]{6}", name):
+        return min(bytes.fromhex(name)) < 0xF2
+    return name not in ("white", "window", "none", "auto")
+
+
+def _points(value: str) -> float | None:
+    match = re.fullmatch(r"\s*(\d*\.?\d+)(pt|in|cm|mm|px)\s*", value)
+    return float(match[1]) * POINTS_PER_UNIT[match[2]] if match else None
+
+
+def _is_large(width: float | None, height: float | None) -> bool:
+    return bool(width and height) and width >= MIN_AREA_WIDTH and height >= MIN_AREA_HEIGHT
+
+
+def _old_shape_is_large(shape) -> bool:
+    """A shape inside a group may have no size of its own: the group's then counts."""
+    while shape is not None:
+        style = dict(p.split(":", 1) for p in shape.get("style", "").split(";") if ":" in p)
+        width, height = _points(style.get("width", "")), _points(style.get("height", ""))
+        if width is not None and height is not None:
+            return _is_large(width, height)
+        shape = shape.getparent()
+    return False
+
+
+def _draws_coloured_area(root) -> bool:
+    """True when something large and coloured is drawn, that white text may be meant to sit on."""
+    for element in root.iter():  # the older drawing format of Word
+        fill = element.get("fillcolor") if str(element.tag).startswith(OLD_SHAPES) else None
+        filled = fill and element.get("filled") not in ("f", "false") and _is_coloured(fill)
+        if filled and _old_shape_is_large(element):
+            return True
+    for frame in root.iter(qn("wp:anchor"), qn("wp:inline")):  # the current one
+        extent = frame.find(qn("wp:extent"))
+        if extent is None:
+            continue
+        width, height = (int(extent.get(side, 0)) / EMU_PER_POINT for side in ("cx", "cy"))
+        if not _is_large(width, height):
+            continue
+        if frame.get("behindDoc") == "1" and next(frame.iter(PICTURE), None) is not None:
+            return True
+        for properties in frame.iter(SHAPE_PROPERTIES):
+            for colour in properties.iterfind(f"{qn('a:solidFill')}/*"):
+                value = colour.get("val", "")
+                if colour.tag == qn("a:srgbClr") and _is_coloured(value):
+                    return True
+                if colour.tag == qn("a:schemeClr") and value not in ("lt1", "bg1"):
+                    return True
+    return False
+
+
+def _read_paragraph(paragraph: Paragraph, hidden: dict[str, str], coloured: bool) -> str:
     """The visible text of one paragraph; invisible runs are added to `hidden`."""
     visible = []
     for element in paragraph._p.iter(qn("w:r")):
@@ -271,7 +344,7 @@ def _read_paragraph(paragraph: Paragraph, hidden: dict[str, str]) -> str:
             continue
         run = Run(element, paragraph)
         text = run.text
-        reason = _run_hidden_reason(run, paragraph) if text.strip() else None
+        reason = _run_hidden_reason(run, paragraph, coloured) if text.strip() else None
         if reason:
             hidden[reason] = hidden.get(reason, "") + text
         else:
@@ -279,7 +352,7 @@ def _read_paragraph(paragraph: Paragraph, hidden: dict[str, str]) -> str:
     return "".join(visible)
 
 
-def _run_hidden_reason(run: Run, paragraph: Paragraph) -> str | None:
+def _run_hidden_reason(run: Run, paragraph: Paragraph, coloured: bool) -> str | None:
     fonts = [run.font]
     fonts += [style.font for style in (run.style, paragraph.style) if style is not None]
 
@@ -293,7 +366,7 @@ def _run_hidden_reason(run: Run, paragraph: Paragraph) -> str | None:
         return "tiny"
     colour = setting(lambda font: font.color.rgb)
     pale = colour is not None and min(bytes.fromhex(str(colour))) >= 0xF2
-    if pale and not _on_coloured_background(run._r):
+    if pale and not coloured and not _on_coloured_background(run._r):
         return "white"
     return None
 

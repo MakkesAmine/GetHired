@@ -199,3 +199,15 @@ def test_the_judge_never_receives_personal_data():
     sent = " ".join(received).lower()
     assert "trained 5 colleagues" in sent
     assert "camille" not in sent and "@" not in sent
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "• Developing web applications for clients",
+        "• Development of a booking service",
+        "• Design and implementation of the database",
+    ],
+)
+def test_gerunds_and_action_nouns_count_as_actions(line):
+    assert points(score(f"Experience\nAnalyst 2022 - 2024\n{line}"), "action_verbs") == 10

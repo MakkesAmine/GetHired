@@ -97,3 +97,22 @@ def test_two_blocks_of_the_same_section_are_joined():
 
 def test_a_text_without_headings_is_all_header():
     assert split_sections("just one line") == {"header": "just one line"}
+
+
+@pytest.mark.parametrize(
+    "title, section",
+    [
+        ("Experience Summary", "experience"),
+        ("Relevant Experience Summary", "experience"),
+        ("Professional Skills", "skills"),
+        ("Skills Summary", "skills"),
+        ("Skills & Expertise", "skills"),
+        ("Programming Languages:", "skills"),
+        ("Langages de programmation", "skills"),
+        ("Education and Courses", "education"),
+        ("Spoken Languages", "languages"),
+        ("Working Experience", "experience"),
+    ],
+)
+def test_recognises_headings_met_on_real_cvs(title, section):
+    assert split_sections(f"{title}\ncontent") == {section: "content"}

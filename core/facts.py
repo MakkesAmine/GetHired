@@ -3,7 +3,8 @@
 import re
 
 DATE_RANGE = re.compile(
-    r"((?:19|20)\d{2})\s*(?:-|–|—|\bto\b|\bà\b|\bau\b)\s*(?:[^\W\d]{3,12}\.?\s+|\d{1,2}/)?"
+    r"((?:19|20)\d{2})\s*(?:[-\u2010\u2012-\u2014\u2212]|\b(?:to|till|until|à|au)\b)\s*"
+    r"(?:[^\W\d]{3,12}\.?\s+|\d{1,2}/)?"
     r"((?:19|20)\d{2}|present|présent|aujourd'hui|current|now|ce jour|actuel)",
     re.IGNORECASE,
 )

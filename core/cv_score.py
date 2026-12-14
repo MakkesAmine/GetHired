@@ -30,6 +30,16 @@ ACTION_WORDS = set(
     negotiated operated optimised optimized organised organized performed planned prepared
     presented processed produced provided recruited reduced refactored researched resolved
     reviewed served sold spearheaded streamlined supervised supported taught tested trained wrote
+    administering analysing analyzing architected architecting automating building coaching
+    collaborating conducting configuring coordinating creating customizing debugging defining
+    delivering deploying designing developing documenting establishing fixing generating handling
+    implementing improving increasing integrating launching leading maintaining managing mentoring
+    migrating monitoring negotiating operating optimising optimizing organising organizing
+    performing planning preparing processing producing providing reducing refactoring researching
+    resolving reviewing supervising supporting teaching testing training writing
+    administration analysis configuration creation customization delivery deployment design
+    development implementation improvement integration maintenance management migration
+    optimization
 
     accompagne ameliore amelioration analyse anime animation assure augmente automatise
     automatisation concu conception conduit construit contribue coordonne coordination cree

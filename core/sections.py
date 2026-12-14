@@ -14,15 +14,20 @@ _HEADINGS = {
     "experience": """experience; experiences; work experience; professional experience;
         relevant experience; employment history; work history; employment; career history;
         experience professionnelle; experiences professionnelles; parcours professionnel;
-        internships; stages; experience and internships""",
+        internships; stages; experience and internships; experience summary;
+        relevant experience summary; responsibilities and experience;
+        experience and participated projects; working experience""",
     "education": """education; education and training; academic background;
         academic qualifications; formation; formations; formation academique;
-        parcours academique; etudes; diplomes; formation et diplomes""",
+        parcours academique; etudes; diplomes; formation et diplomes; education and courses""",
     "skills": """skills; technical skills; key skills; core skills; hard skills; soft skills;
         skills and abilities; skill highlights; highlights; competencies; core competencies;
         areas of expertise; expertise; technologies; competences; competences techniques;
-        competences cles; savoir faire; outils""",
-    "languages": "languages; langues; language skills; competences linguistiques",
+        competences cles; savoir faire; outils; professional skills; skills summary;
+        skills and expertise; programming languages; langages de programmation;
+        competences professionnelles""",
+    "languages": """languages; langues; language skills; competences linguistiques;
+        spoken languages; languages knowledge""",
     "projects": """projects; key projects; personal projects; academic projects; projets;
         projets personnels; projets academiques; realisations""",
     "certifications": """certifications; certification; certificates; certificats;

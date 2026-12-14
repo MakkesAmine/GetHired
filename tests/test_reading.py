@@ -339,3 +339,67 @@ def test_clean_text_removes_web_codes_invisible_characters_and_layout():
 
 def test_clean_text_repairs_ligatures_and_drops_unreadable_glyphs():
     assert clean_text("Certiﬁé (cid:127) ofﬁce \uf095 here") == "Certifié office here"
+
+
+# White text over drawn shapes, and stray symbols (found on real CVs)
+
+
+def old_style_shape(width, height, fill="#376d8b"):
+    return parse_xml(
+        f'<w:r {nsdecls("w")} xmlns:v="urn:schemas-microsoft-com:vml">'
+        f'<w:pict><v:group style="position:absolute;width:{width};height:{height}">'
+        f'<v:rect fillcolor="{fill}" style="width:4593;height:16845"/></v:group></w:pict></w:r>'
+    )
+
+
+def new_style_shape(width_points, height_points, colour="376D8B"):
+    return parse_xml(
+        f'<w:r {nsdecls("w", "wp", "a")} '
+        'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">'
+        '<w:drawing><wp:anchor behindDoc="1">'
+        f'<wp:extent cx="{width_points * 12700}" cy="{height_points * 12700}"/>'
+        "<a:graphic><a:graphicData><wps:wsp><wps:spPr>"
+        f'<a:solidFill><a:srgbClr val="{colour}"/></a:solidFill>'
+        "</wps:spPr></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>"
+    )
+
+
+def word_with_white_words(shape=None):
+    word = WordDocument()
+    first = word.add_paragraph("Experience")
+    if shape is not None:
+        first._p.append(shape)
+    word.add_paragraph().add_run("Kubernetes and Terraform").font.color.rgb = WHITE
+    return word
+
+
+@pytest.mark.parametrize(
+    "shape", [old_style_shape("229pt", "842pt"), new_style_shape(230, 842)], ids=["old", "new"]
+)
+def test_white_text_is_not_accused_when_a_large_coloured_shape_is_drawn(tmp_path, shape):
+    document = read_document(save_word(tmp_path, word_with_white_words(shape)))
+
+    assert document.hidden == []
+    assert "Kubernetes and Terraform" in document.text
+
+
+@pytest.mark.parametrize(
+    "shape",
+    [None, old_style_shape("3pt", "3pt"), new_style_shape(230, 842, "FFFFFF")],
+    ids=["no shape", "a small dot", "a white shape"],
+)
+def test_a_dot_or_a_white_shape_does_not_excuse_white_text(tmp_path, shape):
+    document = read_document(save_word(tmp_path, word_with_white_words(shape)))
+
+    assert [item.reason for item in document.hidden] == ["white"]
+    assert "Kubernetes" not in document.text
+
+
+def test_a_stray_tiny_symbol_is_not_reported_as_cheating(tmp_path):
+    word = WordDocument()
+    word.add_paragraph("Experience").add_run(" . ").font.size = Pt(1)
+
+    document = read_document(save_word(tmp_path, word))
+
+    assert document.hidden == []
+    assert document.text == "Experience"
