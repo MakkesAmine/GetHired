@@ -69,7 +69,7 @@ def read_cv(text: str, finder, embed: Callable, this_year: int | None = None) ->
     )
 
 
-def _has(cv: Profile, skill: Skill) -> bool:
+def shows(cv: Profile, skill: Skill) -> bool:
     """The same skill was extracted, or the ad's very words are in the CV."""
     if any(own.identity == skill.identity for own in cv.skills):
         return True
@@ -85,8 +85,8 @@ def _asked(skills: list[Skill]) -> list[Skill]:
 def missing_skills(cv: Profile, offer: Profile) -> tuple[list[str], list[str]]:
     """The titles of the (required, welcome) skills the CV does not show."""
     return (
-        [skill.title for skill in _asked(offer.skills) if not _has(cv, skill)],
-        [skill.title for skill in _asked(offer.optional) if not _has(cv, skill)],
+        [skill.title for skill in _asked(offer.skills) if not shows(cv, skill)],
+        [skill.title for skill in _asked(offer.optional) if not shows(cv, skill)],
     )
 
 

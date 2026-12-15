@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from core.tools import find_tools, tool_named
+from core.tools import find_tools, tool_key, tool_named
 from ml.skills import WORD
 
 MAX_WORDS = 60
@@ -154,8 +154,7 @@ class SkillLinker:
 
     def _exact(self, mention: str) -> Skill | None:
         if tool := tool_named(mention):
-            slug = re.sub(r"[^a-z0-9]+", "-", tool.lower()).strip("-")
-            return Skill(mention, f"tool:{slug}", tool, 1.0)
+            return Skill(mention, tool_key(tool), tool, 1.0)
         entry = self.index.exact.get(_normalise(mention))
         return None if entry is None else self._skill(mention, entry, 1.0)
 

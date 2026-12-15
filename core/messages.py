@@ -181,6 +181,81 @@ REPORT = {
 }
 
 
+QUIZ = {
+    "fr": {
+        "intro": "Compétences demandées par l'offre et présentes dans ton CV : {skills}.\n"
+        "{count} questions, 60 secondes chacune. Toi seul vois le résultat. "
+        "Réponds avec 1, 2, 3 ou 4.",
+        "preparing": "Préparation de la question suivante…",
+        "question": "Question {number} sur {count} : {skill} (niveau {level} sur 3)",
+        "level": "niveau {level}",
+        "prompt": "Ta réponse (1-4) > ",
+        "too_late": "Trop tard : plus de 60 secondes, la réponse n'est pas comptée.",
+        "skipped": "Pas de question fiable pour « {skill} » au niveau {level} : elle est passée.",
+        "no_skill": "Aucune compétence à la fois demandée par l'offre et montrée par ton CV ne "
+        "peut être testée par un QCM.",
+        "nothing": "Aucune question n'a pu être préparée.",
+        "quota": "La limite gratuite de Groq pour aujourd'hui est atteinte pour au moins un "
+        "modèle : certaines questions ne peuvent pas être écrites pour le moment (le quota "
+        "revient peu à peu sur 24 heures). Les questions déjà en banque restent posées.",
+        "result": "Résultat : {right}/{total}",
+        "skill_line": "{skill} : {right}/{asked}, {verdict}",
+        "solid": "solide",
+        "partial": "à consolider",
+        "weak": "à revoir",
+        "too_few": "trop peu de questions pour conclure",
+        "good": "bonne réponse",
+        "review": "à revoir",
+        "your": "Ta réponse : {choice}",
+        "none": "aucune",
+        "right": "Bonne réponse : {choice}",
+        "rights": "Deux réponses étaient acceptées : {choice}",
+        "report": "Numéro d'une question fausse à retirer (Entrée pour finir) > ",
+        "reported": "Question {number} retirée, merci.",
+        "limits": "Trois questions donnent une indication, pas une preuve : une question fausse "
+        "suffit à faire baisser une compétence.",
+        "warning": "Ces questions sont écrites par une IA et ne sont pas vérifiées par une "
+        "personne : environ une sur cinq peut être fausse ou ambiguë. Si une réponse te semble "
+        "fausse, signale le numéro de la question.",
+    },
+    "en": {
+        "intro": "Skills asked by the ad and shown in your CV: {skills}.\n"
+        "{count} questions, 60 seconds each. Only you see the result. Answer with 1, 2, 3 or 4.",
+        "preparing": "Preparing the next question…",
+        "question": "Question {number} of {count}: {skill} (level {level} of 3)",
+        "level": "level {level}",
+        "prompt": "Your answer (1-4) > ",
+        "too_late": "Too late: over 60 seconds, the answer does not count.",
+        "skipped": "No reliable question for “{skill}” at level {level}: skipped.",
+        "no_skill": "No skill both asked by the ad and shown in your CV can be tested by a "
+        "multiple-choice question.",
+        "nothing": "No question could be prepared.",
+        "quota": "The free daily limit of Groq is reached for at least one model: some "
+        "questions cannot be written for now (the quota comes back little by little over 24 "
+        "hours). Questions already in the bank are still asked.",
+        "result": "Result: {right}/{total}",
+        "skill_line": "{skill}: {right}/{asked}, {verdict}",
+        "solid": "solid",
+        "partial": "to strengthen",
+        "weak": "to review",
+        "too_few": "too few questions to tell",
+        "good": "right",
+        "review": "to review",
+        "your": "Your answer: {choice}",
+        "none": "none",
+        "right": "Right answer: {choice}",
+        "rights": "Two answers were accepted: {choice}",
+        "report": "Number of a wrong question to remove (Enter to finish) > ",
+        "reported": "Question {number} removed, thank you.",
+        "limits": "Three questions give a hint, not a proof: one wrong question is enough to "
+        "lower a skill.",
+        "warning": "These questions are written by an AI and not checked by a person: about one "
+        "in five may be wrong or ambiguous. If an answer looks wrong, report the number of the "
+        "question.",
+    },
+}
+
+
 def cv_advice(rule: str, language: str, values: dict) -> str:
     if "reasons" in values:
         values = {
