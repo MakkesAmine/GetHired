@@ -18,14 +18,8 @@ from core.cv_score import score_cv
 from core.judge import ConcreteResultJudge
 from core.llm import PROVIDERS, LlmNotReady
 from core.llm import connect as connect_llm
-from core.matching import (
-    MEANING_RANGE,
-    hand_points,
-    hand_score,
-    missing_skills,
-    read_cv,
-    signals,
-)
+from core.match_report import match_details
+from core.matching import read_cv
 from core.messages import CATEGORIES, LANGUAGE_MODEL, NOT_FOUND, REPORT, UNREADABLE
 from core.offer import read_offer
 from core.reading import UnreadableDocument, read_document
@@ -60,43 +54,16 @@ def cv_report(document, finder, language: str, judge=None) -> list[str]:
 def match_report(cv, offer, model, language: str) -> list[str]:
     """The score comes from the written rules; the trained model is only shown beside it."""
     text = REPORT[language]
-    found = signals(cv, offer)
-    points = hand_points(found)
-    missing = dict(zip(("required_skills", "optional_skills"), missing_skills(cv, offer)))
-    asked = {
-        "required_skills": [skill for skill in offer.skills if skill.key],
-        "optional_skills": [skill for skill in offer.optional if skill.key],
-    }
-
-    def describe(name: str) -> str:
-        if name in asked:
-            total = len(asked[name])
-            if not total:
-                return text["not_asked"]
-            return text["of"].format(found=total - len(missing[name]), asked=total)
-        if name == "meaning":
-            low, high = MEANING_RANGE
-            level = min(2, max(0, int(3 * (found[name] - low) / (high - low))))
-            return text["levels"][level]
-        if name == "experience":
-            if not offer.years:
-                return text["not_asked"]
-            return text["years"].format(have=cv.years or 0, asked=offer.years)
-        if name == "degree" and not offer.degree:
-            return text["not_asked"]
-        if name == "languages" and not (offer.languages or offer.driving):
-            return text["not_asked"]
-        return text["enough"] if found[name] >= 1 else text["not_enough"]
-
-    lines = [text["match"].format(score=hand_score(found))]
-    if model:  # a rank among pairs, not a mark: another unit
-        lines.append(text["model_rank"].format(score=model.score(found)))
-    lines += [text["meaning_note"], ""]
-    for name in found:
-        earned = "{}/{}".format(*points[name]) if name in points else "—"
-        lines.append(f"  {text[name]:<26}{earned:>6}   {describe(name)}")
-        if missing.get(name):
-            lines.append(f"      {text['missing'].format(names=', '.join(missing[name]))}")
+    details = match_details(cv, offer, model, language)
+    lines = [text["match"].format(score=details.score)]
+    if details.model_rank is not None:
+        lines.append(text["model_rank"].format(score=details.model_rank))
+    lines += [details.note, ""]
+    for each in details.lines:
+        earned = f"{each.earned}/{each.worth}" if each.earned is not None else "—"
+        lines.append(f"  {each.label:<26}{earned:>6}   {each.detail}")
+        if each.missing:
+            lines.append(f"      {text['missing'].format(names=', '.join(each.missing))}")
     return lines
 
 

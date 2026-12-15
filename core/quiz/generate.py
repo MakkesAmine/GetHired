@@ -28,7 +28,7 @@ os.environ["LANGCHAIN_TRACING_V2"] = "false"
 from langgraph.graph import END, START, StateGraph
 
 from core.llm import LlmQuota
-from core.quiz.bank import QuestionStore
+from core.quiz.bank import MadeBy, QuestionStore
 from core.quiz.questions import (
     MAX_RIGHT,
     Question,
@@ -244,5 +244,12 @@ class Generator:
         return self._refuse(state, ["error_found"], draft) if found else {}
 
     def _keep(self, state: _State) -> dict:
-        self.bank.add(state["draft"])
+        self.bank.add(state["draft"], self._made_by(state["difficulty"]))
         return {"question": state["draft"]}
+
+    def _made_by(self, difficulty: int) -> MadeBy:
+        """The names of the models that handled a question of this level (a connected model
+        knows its own name; a stand-in does not)."""
+        second = self.critic if self.critic and difficulty == ADVANCED else None
+        names = (getattr(model, "model", None) for model in (self.write, self.review, second))
+        return MadeBy(*names)

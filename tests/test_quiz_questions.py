@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from core.quiz.bank import QuestionBank
+from core.quiz.bank import MadeBy, QuestionBank
 from core.quiz.questions import (
     Question,
     generation_prompt,
@@ -232,6 +232,15 @@ def test_the_bank_keeps_questions_from_one_run_to_the_next(tmp_path):
     assert bank.find("esco:sql", "en", 2) == [question()]
     assert bank.find("esco:sql", "fr", 2) == []
     assert bank.find("esco:sql", "en", 1) == []  # written for another level
+
+
+def test_the_bank_file_remembers_which_models_made_a_question(tmp_path):
+    path = tmp_path / "bank.json"
+
+    QuestionBank(path).add(question(), MadeBy("groq/writer", "groq/checker", None))
+
+    row = json.loads(path.read_text("utf-8"))[0]
+    assert row["made_by"] == {"writer": "groq/writer", "checker": "groq/checker", "second_reader": None}
 
 
 def test_a_question_reported_as_wrong_is_not_served_again(tmp_path):

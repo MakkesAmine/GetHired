@@ -4,21 +4,30 @@ A file for now; PostgreSQL in phase 5. It holds questions about skills, nothing 
 """
 
 import json
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Protocol
 
 from core.quiz.questions import PROMPT_VERSION, Question
 
 
+@dataclass(frozen=True)
+class MadeBy:
+    """The models that wrote and checked a question; None for a model that gave no name."""
+
+    writer: str | None
+    checker: str | None
+    second_reader: str | None  # only the advanced level has one
+
+
 class QuestionStore(Protocol):
-    """What the quiz needs of a bank: the file below now, a database table in phase 5."""
+    """What the quiz needs of a bank: a file, or a database table (api/db/bank.py)."""
 
     def find(self, skill_key: str, language: str, difficulty: int) -> list[Question]: ...
 
     def asked(self, skill_key: str, language: str) -> list[tuple[str, str]]: ...
 
-    def add(self, question: Question) -> None: ...
+    def add(self, question: Question, made_by: MadeBy | None = None) -> None: ...
 
     def report(self, question: Question) -> None: ...
 
@@ -56,10 +65,13 @@ class QuestionBank:
         rows = self._of(skill_key, language)
         return [(row["stem"], row["choices"][row["answers"][0]]) for row in rows]
 
-    def add(self, question: Question) -> None:
+    def add(self, question: Question, made_by: MadeBy | None = None) -> None:
         lists = {"choices": list(question.choices), "answers": list(question.answers)}
         row = {**asdict(question), **lists}
-        self.rows.append({**row, "prompt_version": PROMPT_VERSION, "reported": False})
+        row |= {"prompt_version": PROMPT_VERSION, "reported": False}
+        if made_by:
+            row["made_by"] = asdict(made_by)
+        self.rows.append(row)
         self._save()
 
     def report(self, question: Question) -> None:

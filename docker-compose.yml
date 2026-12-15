@@ -1,0 +1,29 @@
+# The database of the application, on this computer only (127.0.0.1).
+# The other project's PostgreSQL uses 5433: this one takes 5434.
+#
+#   docker compose up -d --wait     start it (the first start creates the database)
+#   docker compose down             stop it, the data stays in the volume
+#   docker compose down -v          stop it and erase the data
+#
+# The default password is for this local database only. To use another one, set
+# GETHIRED_DB_PASSWORD in the environment before `docker compose up` and in DATABASE_URL.
+services:
+  db:
+    image: postgres:17
+    container_name: gethired-db
+    environment:
+      POSTGRES_USER: gethired
+      POSTGRES_PASSWORD: ${GETHIRED_DB_PASSWORD:-gethired-dev}
+      POSTGRES_DB: gethired
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - gethired-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gethired -d gethired"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  gethired-db:

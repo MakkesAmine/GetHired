@@ -7,7 +7,7 @@ import re
 import pytest
 
 from core.llm import LlmQuota
-from core.quiz.bank import QuestionBank
+from core.quiz.bank import MadeBy, QuestionBank
 from core.quiz.generate import Generator
 from core.quiz.skills import Details
 
@@ -95,6 +95,54 @@ def test_a_sound_question_is_checked_then_kept():
 
     assert (made.question.stem, made.attempts, made.rejections) == (STEM, 1, [])
     assert bank.find("esco:sql", "en", 2) == [made.question]
+
+
+class Recording(QuestionBank):
+    """A bank that remembers which models were said to have made each question."""
+
+    def __init__(self):
+        super().__init__()
+        self.made_by = []
+
+    def add(self, question, made_by=None):
+        self.made_by.append(made_by)
+        super().add(question, made_by)
+
+
+def named(name, function):
+    function.model = name
+    return function
+
+
+def test_the_models_behind_a_kept_question_are_recorded_with_it():
+    bank = Recording()
+    write = named("groq/writer", Script(written()))
+    solve = named("groq/checker", picking("HAVING"))
+    review = named("groq/checker", lambda prompt: satisfied(prompt))
+
+    Generator(write, solve, review, bank, random.Random(0))(SKILL, "en", 2)
+
+    assert bank.made_by == [MadeBy("groq/writer", "groq/checker", None)]
+
+
+def test_an_advanced_question_records_its_second_reader_too():
+    bank = Recording()
+    write = named("groq/writer", Script(written()))
+    solve = named("groq/checker", picking("HAVING"))
+    review = named("groq/checker", lambda prompt: satisfied(prompt))
+    critic = named("groq/second", lambda prompt: approved(prompt))
+
+    Generator(write, solve, review, bank, random.Random(0), critic)(SKILL, "en", 3)
+
+    assert bank.made_by == [MadeBy("groq/writer", "groq/checker", "groq/second")]
+
+
+def test_models_that_do_not_say_their_name_are_recorded_as_unknown():
+    bank = Recording()
+
+    generator(Script(written()), picking("HAVING"), bank)(SKILL, "en", 2)
+
+    assert bank.made_by == [MadeBy(None, None, None)]
 
 
 def test_a_question_from_the_bank_needs_no_model():
