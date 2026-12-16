@@ -8,10 +8,10 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.engine import Engine
 
-from api.db.models import CvRow, MatchRow, OfferRow
+from api.db.models import CvRow, MatchRow, OfferRow, QuizRow
 
 
 @dataclass(frozen=True)
@@ -88,11 +88,71 @@ class Analyses:
     def get_match(self, owner_id: str, identifier: uuid.UUID) -> StoredMatch | None:
         return self._get(MatchRow, StoredMatch, owner_id, identifier)
 
+    def summary(self, owner_id: str) -> tuple[dict[str, int], datetime | None]:
+        """What is kept for this owner: how many of each, and when the first of it goes."""
+        counts, first = {}, None
+        with self.engine.connect() as connection:
+            for name, row in (("cvs", CvRow), ("offers", OfferRow), ("matches", MatchRow), ("quizzes", QuizRow)):
+                table = row.__table__
+                found, soonest = connection.execute(
+                    select(func.count(), func.min(table.c.expires_at)).where(
+                        table.c.owner_id == owner_id, table.c.expires_at > func.now()
+                    )
+                ).one()
+                counts[name] = found
+                if soonest is not None and (first is None or soonest < first):
+                    first = soonest
+        return counts, first
+
+    def erase(self, owner_id: str) -> dict[str, int]:
+        """Deletes everything kept for this owner, expired or not, and says how much of each.
+
+        The CVs and the offers are deleted; the comparisons, the quizzes and their questions go
+        with them (the tables are linked so). One transaction: all of it, or nothing."""
+        counts = {}
+        with self.engine.begin() as connection:
+            for name, row in (("cvs", CvRow), ("offers", OfferRow), ("matches", MatchRow), ("quizzes", QuizRow)):
+                counts[name] = connection.execute(
+                    select(func.count()).where(row.__table__.c.owner_id == owner_id)
+                ).scalar()
+            for row in (CvRow, OfferRow):
+                connection.execute(delete(row.__table__).where(row.__table__.c.owner_id == owner_id))
+        return counts
+
+    def adopt(self, guest_id: str, owner_id: str, retention: timedelta) -> dict[str, int]:
+        """What a guest sent becomes the account's, kept as long as an account is kept.
+
+        What has expired is deleted first, as the purge would soon do: then everything that is left
+        belongs together, and it moves in one statement (the tables point at each other by owner,
+        and are only checked when the statement is over). One transaction: all of it, or nothing."""
+        counts = {"cvs": 0, "offers": 0, "matches": 0, "quizzes": 0}
+        if guest_id == owner_id:
+            return counts
+        moves = []
+        for row in (CvRow, OfferRow, MatchRow, QuizRow):
+            table = row.__table__
+            moves.append(
+                update(table)
+                .where(table.c.owner_id == guest_id)
+                .values(owner_id=owner_id,
+                        expires_at=func.greatest(table.c.expires_at, table.c.created_at + retention))
+                .returning(table.c.id)
+                .cte(f"moved_{table.name}")
+            )
+        query = select(*(select(func.count()).select_from(move).scalar_subquery() for move in moves))
+        with self.engine.begin() as connection:
+            for row in (CvRow, OfferRow):
+                table = row.__table__
+                connection.execute(delete(table).where(table.c.owner_id == guest_id,
+                                                       table.c.expires_at <= func.now()))
+            found = connection.execute(query).one()
+        return dict(zip(counts, found, strict=True))
+
     def purge_expired(self) -> int:
         """Deletes what has expired, and the matches that hang on it. Returns how many rows went."""
         removed = 0
         with self.engine.begin() as connection:
-            for row in (MatchRow, CvRow, OfferRow):
+            for row in (QuizRow, MatchRow, CvRow, OfferRow):
                 table = row.__table__
                 removed += connection.execute(delete(table).where(table.c.expires_at <= func.now())).rowcount
         return removed

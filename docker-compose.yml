@@ -5,15 +5,16 @@
 #   docker compose down             stop it, the data stays in the volume
 #   docker compose down -v          stop it and erase the data
 #
-# The default password is for this local database only. To use another one, set
-# GETHIRED_DB_PASSWORD in the environment before `docker compose up` and in DATABASE_URL.
+# The password is not written here: put GETHIRED_DB_PASSWORD in .env (Docker Compose reads that
+# file by itself; see .env.example). Without it, nothing starts. The script
+# scripts/set_db_password.ps1 makes a random one and puts it there.
 services:
   db:
     image: postgres:17
     container_name: gethired-db
     environment:
       POSTGRES_USER: gethired
-      POSTGRES_PASSWORD: ${GETHIRED_DB_PASSWORD:-gethired-dev}
+      POSTGRES_PASSWORD: ${GETHIRED_DB_PASSWORD:?GETHIRED_DB_PASSWORD is not set, see .env.example}
       POSTGRES_DB: gethired
     ports:
       - "127.0.0.1:5434:5432"
@@ -21,6 +22,28 @@ services:
       - gethired-db:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U gethired -d gethired"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # The cache and the counters of the limits (optional: without it the API uses its own memory).
+  #   docker compose --profile cache up -d --wait
+  # Needs GETHIRED_REDIS_PASSWORD in .env (scripts/set_redis_password.ps1). Nothing is saved to
+  # disk: it is only a cache, and what it holds expires.
+  cache:
+    image: redis:7-alpine
+    container_name: gethired-cache
+    profiles: ["cache"]
+    environment:
+      REDIS_PASSWORD: ${GETHIRED_REDIS_PASSWORD:-}
+    command:
+      - sh
+      - -c
+      - 'test -n "$$REDIS_PASSWORD" || { echo "GETHIRED_REDIS_PASSWORD is not set, see .env.example"; exit 1; }; exec redis-server --requirepass "$$REDIS_PASSWORD" --save "" --appendonly no'
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
       interval: 5s
       timeout: 3s
       retries: 12

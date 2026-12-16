@@ -17,6 +17,7 @@ when a new one cannot be written the bank serves what it has.
 
 import os
 import random
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TypedDict
@@ -85,12 +86,17 @@ class Generator:
         rng: random.Random | None = None,
         critic: Callable[[str], str] | None = None,  # reads the advanced questions once more
         per_level: int = 1,  # questions to collect for a skill at a level
+        clock: Callable[[], float] = time.monotonic,
+        quota_pause_seconds: float = 1800,  # how long a model whose requests ran out is left alone
     ):
         self.write, self.solve, self.review, self.critic = write, solve, review, critic
         self.bank, self.per_level = bank, per_level
-        self.rng = rng or random.Random()
+        self.rng = rng or random.Random()  # noqa: S311  it only varies the questions drawn: no secret
         self.errors: list[str] = []  # why a model did not answer
-        self.spent: dict[Callable, LlmQuota] = {}  # the models whose quota is used up
+        self.clock, self.quota_pause_seconds = clock, quota_pause_seconds
+        # The models whose requests ran out, and when. A server that runs for days must not keep
+        # refusing at noon what the day's limit has given back at midnight.
+        self.spent: dict[Callable, tuple[LlmQuota, float]] = {}
         self.graph = self._build()
 
     def __call__(self, skill: Details, language: str, difficulty: int) -> Made:
@@ -127,14 +133,17 @@ class Generator:
             needed.append(self.critic)
         for model in needed:
             if model in self.spent:
-                raise self.spent[model]
+                quota, since = self.spent[model]
+                if self.clock() - since < self.quota_pause_seconds:
+                    raise quota
+                del self.spent[model]  # the pause is over: it is asked again
 
     def _ask(self, model: Callable[[str], str], prompt: str) -> str | None:
         """None when the model did not answer: the network, not a reason to crash."""
         try:
             return model(prompt)
         except LlmQuota as quota:
-            self.spent[model] = quota
+            self.spent[model] = (quota, self.clock())
             raise
         except Exception as error:  # noqa: BLE001  another attempt
             self.errors.append(f"{type(error).__name__}: {error}")

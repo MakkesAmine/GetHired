@@ -419,3 +419,35 @@ def test_adding_to_a_level_that_has_a_question_costs_one_attempt_only():
     again = generator(write, picks_yes, bank, per_level=3)(SKILL, "en", 2)
 
     assert again.from_bank and again.rejections == ["unreadable"] and len(write.prompts) == 1
+
+
+class Seconds:
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+def test_a_model_that_ran_out_of_requests_is_asked_again_after_a_while():
+    clock, write = Seconds(), Script(LlmQuota("per day"), written())
+    made = Generator(write, picking("HAVING"), satisfied, QuestionBank(), random.Random(0),
+                     clock=clock, quota_pause_seconds=1800)
+
+    with pytest.raises(LlmQuota):
+        made(SKILL, "en", 2)
+    with pytest.raises(LlmQuota):  # during the pause: refused without any request
+        made(SKILL, "en", 2)
+    asked_during_the_pause = len(write.prompts)
+    clock.now += 1801
+    question = made(SKILL, "en", 2).question
+
+    assert asked_during_the_pause == 1  # the second refusal cost no request
+    assert question is not None and len(write.prompts) == 2
+
+
+def test_the_pause_has_a_default_of_half_an_hour():
+    write = Script(LlmQuota("per day"))
+    made = Generator(write, picking("HAVING"), satisfied, QuestionBank(), random.Random(0))
+
+    assert made.quota_pause_seconds == 1800

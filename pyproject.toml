@@ -24,6 +24,7 @@ dependencies = [
     "python-multipart>=0.0.20",
     "uvicorn>=0.32",
     "pyjwt>=2.10",
+    "redis>=5",
 ]
 
 [dependency-groups]
@@ -53,5 +54,15 @@ line-length = 100
 extend-exclude = ["exploration"]
 
 [tool.ruff.lint]
+# "S": the security rules of the linter (injection, unsafe URLs, weak randomness, fixed passwords).
+extend-select = ["S"]
 # Long word lists read better as one string split on spaces than as one literal per word.
 extend-ignore = ["SIM905"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert and use made-up secrets; the notebooks and the training code are not the server.
+"tests/**" = ["S"]
+"notebooks/**" = ["S"]
+"training/**" = ["S"]
+"ml/**" = ["S"]
+"run_notebooks.py" = ["S"]

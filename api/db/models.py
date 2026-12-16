@@ -178,3 +178,111 @@ class MatchRow(Base):
         Index("ix_matches_offer_id", "offer_id", "owner_id"),
         Index("ix_matches_expires_at", "expires_at"),
     )
+
+
+class QuizRow(Base):
+    __tablename__ = "quizzes"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid7)
+    owner_id: Mapped[str] = mapped_column(Text)
+    cv_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    offer_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    language: Mapped[str] = mapped_column(Text)
+    # preparing: questions are being written; ready: all that could be written are there;
+    # failed: nothing can be asked (see `failure`).
+    status: Mapped[str] = mapped_column(Text, server_default="preparing")
+    failure: Mapped[str | None] = mapped_column(Text)
+    quota_reached: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    skill_keys: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'::text[]"))
+    skill_titles: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'::text[]"))
+    planned_count: Mapped[int | None] = mapped_column(SmallInteger)  # None until the skills are chosen
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        # A quiz points at its CV and its offer *and their owner*, like a match.
+        ForeignKeyConstraint(["cv_id", "owner_id"], ["cvs.id", "cvs.owner_id"], ondelete="CASCADE"),
+        ForeignKeyConstraint(
+            ["offer_id", "owner_id"], ["offers.id", "offers.owner_id"], ondelete="CASCADE"
+        ),
+        CheckConstraint(OWNER, name="owner"),
+        CheckConstraint("language IN ('fr', 'en')", name="language"),
+        CheckConstraint("status IN ('preparing', 'ready', 'failed')", name="status"),
+        CheckConstraint("failure IN ('no_skill', 'nothing_prepared')", name="failure"),
+        CheckConstraint("(status = 'failed') = (failure IS NOT NULL)", name="failed_has_a_reason"),
+        CheckConstraint("planned_count IS NULL OR planned_count BETWEEN 0 AND 12", name="planned_count"),
+        CheckConstraint(
+            "cardinality(skill_keys) = cardinality(skill_titles) AND cardinality(skill_keys) <= 4",
+            name="skills",
+        ),
+        CheckConstraint("finished_at IS NULL OR status = 'ready'", name="finished_when_ready"),
+        CheckConstraint("expires_at > created_at", name="expires_after_creation"),
+        # One quiz at a time for a CV, an offer and a language: the database decides between two
+        # requests that arrive together.
+        Index(
+            "uq_quizzes_one_active",
+            "owner_id",
+            "cv_id",
+            "offer_id",
+            "language",
+            unique=True,
+            postgresql_where=text("finished_at IS NULL AND status <> 'failed'"),
+        ),
+        Index("ix_quizzes_owner_id", "owner_id"),
+        Index("ix_quizzes_cv_id", "cv_id", "owner_id"),
+        Index("ix_quizzes_offer_id", "offer_id", "owner_id"),
+        Index("ix_quizzes_expires_at", "expires_at"),
+    )
+
+
+class QuizItemRow(Base):
+    """A copy of a question as it was asked, so the quiz does not change if the bank does."""
+
+    __tablename__ = "quiz_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid7)
+    quiz_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    position: Mapped[int] = mapped_column(SmallInteger)
+    skill_key: Mapped[str] = mapped_column(Text)
+    skill_title: Mapped[str] = mapped_column(Text)
+    level: Mapped[int] = mapped_column(SmallInteger)
+    stem: Mapped[str] = mapped_column(Text)
+    choices: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    answers: Mapped[list[int]] = mapped_column(ARRAY(SmallInteger))
+    explanation: Mapped[str] = mapped_column(Text)
+    shuffle: Mapped[list[int]] = mapped_column(ARRAY(SmallInteger))  # the choices, in the order shown
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    picked: Mapped[int | None] = mapped_column(SmallInteger)  # a position among the choices shown
+    late: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+    __table_args__ = (
+        ForeignKeyConstraint(["quiz_id"], ["quizzes.id"], ondelete="CASCADE"),
+        UniqueConstraint("quiz_id", "position", name="uq_quiz_items_place_in_a_quiz"),
+        CheckConstraint("position BETWEEN 1 AND 12", name="position"),
+        CheckConstraint("level BETWEEN 1 AND 3", name="level"),
+        CheckConstraint("btrim(stem) <> '' AND btrim(explanation) <> ''", name="words"),
+        CheckConstraint(
+            "cardinality(choices) = 4 AND array_position(choices, NULL) IS NULL", name="four_choices"
+        ),
+        CheckConstraint(
+            "cardinality(answers) BETWEEN 1 AND 2"
+            " AND answers <@ ARRAY[0, 1, 2, 3]::smallint[]"
+            " AND (cardinality(answers) = 1 OR answers[1] <> answers[2])",
+            name="answers",
+        ),
+        # The four numbers 0 to 3, each once: all four within range, adding up to 6 and to 14
+        # once squared, which only the four numbers 0 to 3 can do.
+        CheckConstraint(
+            "cardinality(shuffle) = 4 AND shuffle <@ ARRAY[0, 1, 2, 3]::smallint[]"
+            " AND shuffle[1] + shuffle[2] + shuffle[3] + shuffle[4] = 6"
+            " AND shuffle[1] * shuffle[1] + shuffle[2] * shuffle[2]"
+            " + shuffle[3] * shuffle[3] + shuffle[4] * shuffle[4] = 14",
+            name="shuffle",
+        ),
+        CheckConstraint("picked IS NULL OR picked BETWEEN 0 AND 3", name="picked"),
+        CheckConstraint("picked IS NULL OR answered_at IS NOT NULL", name="picked_needs_an_answer"),
+        CheckConstraint("answered_at IS NULL OR sent_at IS NOT NULL", name="answer_needs_sending"),
+        CheckConstraint("NOT late OR answered_at IS NOT NULL", name="late_needs_an_answer"),
+    )

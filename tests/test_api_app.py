@@ -19,7 +19,7 @@ def test_the_health_check_is_public_and_says_whether_the_database_answers(client
     reply = client.get("/api/health")
 
     assert reply.status_code == 200
-    assert reply.json() == {"status": "ok", "database": True}
+    assert reply.json() == {"status": "ok", "database": True, "cache": "memory"}
 
 
 def test_the_documentation_pages_are_closed_unless_asked_for(client, make_client):

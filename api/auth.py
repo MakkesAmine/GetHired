@@ -19,12 +19,15 @@ ALGORITHM = "HS256"  # fixed here: the token does not get to choose how it is ch
 MAX_TOKEN_CHARACTERS = 2048
 MAX_LIFETIME_SECONDS = 900
 MAX_OWNER_CHARACTERS = 128
+MAX_ADDRESS_CHARACTERS = 64  # an IPv6 address is 45
 
 
 @dataclass(frozen=True)
 class Owner:
     id: str
     kind: Literal["guest", "user"]
+    ip: str | None = None  # the address the interface saw: it holds the guests of one visitor together
+    adopt: str | None = None  # a guest this user has just become: the interface saw both and says so
 
 
 def _refused(code: str, message: str) -> ApiError:
@@ -52,17 +55,22 @@ class TokenVerifier:
             raise _refused("token_expired", "The token has expired: ask for another.") from None
         except jwt.InvalidTokenError:
             raise _refused("invalid_token", "The token is not valid.") from None
-        owner, kind = claims["sub"], claims.get("kind", "guest")
+        owner, kind, ip = claims["sub"], claims.get("kind", "guest"), claims.get("ip")
+        adopt = claims.get("adopt")
         lifetime = claims["exp"] - claims["iat"]
         valid = (
             isinstance(owner, str)
             and 0 < len(owner) <= MAX_OWNER_CHARACTERS
             and kind in ("guest", "user")
             and 0 < lifetime <= MAX_LIFETIME_SECONDS
+            and (ip is None or (isinstance(ip, str) and 0 < len(ip) <= MAX_ADDRESS_CHARACTERS))
+            # only an account can take over a guest, and the guest is named like any other owner
+            and (adopt is None or (kind == "user" and isinstance(adopt, str) and adopt.strip() != ""
+                                   and len(adopt) <= MAX_OWNER_CHARACTERS))
         )
         if not valid:
             raise _refused("invalid_token", "The token is not valid.")
-        return Owner(owner, kind)
+        return Owner(owner, kind, ip, adopt)
 
 
 def current_owner(request: Request) -> Owner:

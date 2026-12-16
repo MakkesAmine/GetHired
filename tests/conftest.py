@@ -6,6 +6,7 @@ skipped, so the rest of the suite does not depend on Docker.
 """
 
 import os
+from datetime import UTC
 
 import pytest
 from sqlalchemy import create_engine, text
@@ -17,10 +18,12 @@ TEST_DATABASE = "gethired_test"
 
 @pytest.fixture(scope="session")
 def postgres_url():
-    from api.settings import Settings
+    from api.settings import DatabaseNotConfigured, Settings
 
-    default = Settings(_env_file=None).database_url.get_secret_value()
-    base = make_url(os.environ.get("TEST_DATABASE_URL") or default)
+    try:
+        base = make_url(os.environ.get("TEST_DATABASE_URL") or Settings().database_url_value())
+    except DatabaseNotConfigured:
+        pytest.skip("no database password: put GETHIRED_DB_PASSWORD in .env (see .env.example)")
     admin = create_engine(base, isolation_level="AUTOCOMMIT")
     try:
         with admin.connect() as connection:
@@ -53,7 +56,7 @@ def engine(postgres_url):
 def empty_engine(engine):
     """The same engine, with every table empty."""
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE questions, matches, cvs, offers"))
+        connection.execute(text("TRUNCATE questions, quiz_items, quizzes, matches, cvs, offers"))
     return engine
 
 
@@ -184,10 +187,12 @@ class FakeFinder:
     NAMES = ("Python", "SQL", "Docker", "Power BI")
 
     def __init__(self, delay=0.0, error=None):
-        self.delay, self.error = delay, error
+        self.delay, self.error, self.calls = delay, error, 0
 
     def find(self, text, listed=""):
         import time
+
+        self.calls += 1
 
         from core.extraction import Skill
 
@@ -218,28 +223,118 @@ def fake_finder():
     return FakeFinder
 
 
+class Clock:
+    """The time of the server, which a test can move."""
+
+    def __init__(self):
+        from datetime import datetime
+
+        self.now = datetime(2026, 12, 15, 12, 0, tzinfo=UTC)
+
+    def __call__(self):
+        return self.now
+
+    def advance(self, seconds):
+        from datetime import timedelta
+
+        self.now += timedelta(seconds=seconds)
+
+
+def fake_catalog():
+    from core.quiz.skills import Details, SkillCatalog
+
+    catalog = SkillCatalog([])
+    for name in FakeFinder.NAMES:
+        catalog.entries[f"known:{name}"] = Details(
+            f"known:{name}", "knowledge", name, f"{name} (fr)", f"About {name}.", f"À propos de {name}."
+        )
+    return catalog
+
+
+def fake_question(name, level, language="en"):
+    from core.quiz.questions import Question
+
+    return Question(
+        skill_key=f"known:{name}", language=language, difficulty=level,
+        stem=f"What is true of {name} at level {level}, in {language}?",
+        choices=(f"{name} right {level}", "wrong A", "wrong B", "wrong C"), answers=(0,),
+        explanation=f"EXPLANATION-{name}-{level}",
+    )
+
+
+class SilentModel:
+    """A model that must not be asked, or that fails the way Groq does when its limit is reached."""
+
+    def __init__(self, error=None):
+        self.error = error
+
+    def __call__(self, prompt):
+        raise self.error or AssertionError("no model should be asked")
+
+
 @pytest.fixture
-def make_client(empty_engine, verifier):
-    """A client on the whole application: `make_client(finder=..., parallel=...)`."""
+def clock():
+    return Clock()
+
+
+@pytest.fixture
+def make_client(empty_engine, verifier, clock):
+    """A client on the whole application: `make_client(finder=..., parallel=..., bank=True)`."""
+    import random
+
     from fastapi.testclient import TestClient
 
     from api.app import create_app
     from api.db.analyses import Analyses
+    from api.db.bank import PostgresQuestionBank
+    from api.db.quizzes import Quizzes
+    from api.limits import RateLimiter, rules_from
+    from api.purger import Purger
+    from api.quiz_worker import QuizPreparer
     from api.services import BoundedWork, Services
     from api.settings import Settings
+    from api.store import MemoryStore, RedisStore, ResilientStore
+    from core.quiz.generate import Generator
 
-    def make(finder=None, parallel=2, timeout=5.0, wait=0.2, match_model=None, **settings):
+    def make(finder=None, parallel=2, timeout=5.0, wait=0.2, match_model=None, bank=False,
+             write_error=None, redis_url=None, **settings):
         values = {"auth_secret": TEST_SECRET, "auth_issuer": TEST_ISSUER, "auth_audience": TEST_AUDIENCE}
+        configured = Settings(_env_file=None, **values, **settings)
+        seconds = lambda: clock().timestamp()
+        memory = MemoryStore(clock=seconds)
+        store = memory if redis_url is None else ResilientStore(
+            RedisStore(redis_url, timeout=0.2), memory, errors=RedisStore.ERRORS, clock=seconds)
+        finder = finder or FakeFinder()
+        analyses, quizzes, questions = Analyses(empty_engine), Quizzes(empty_engine), PostgresQuestionBank(empty_engine)
+        if bank:
+            for name in FakeFinder.NAMES:
+                for language in ("en", "fr"):
+                    for level in (1, 2, 3):
+                        questions.add(fake_question(name, level, language))
+        generator = Generator(SilentModel(write_error), SilentModel(), SilentModel(), questions,
+                              random.Random(0), per_level=1)
+        embedder, catalog = FakeEmbedder(), fake_catalog()
         services = Services(
-            finder=finder or FakeFinder(),
-            embedder=FakeEmbedder(),
+            finder=finder,
+            embedder=embedder,
             match_model=match_model,
-            analyses=Analyses(empty_engine),
+            analyses=analyses,
             work=BoundedWork(parallel, timeout, wait),
             engine=empty_engine,
+            quizzes=quizzes,
+            bank=questions,
+            preparer=QuizPreparer(quizzes, analyses, finder, embedder, catalog, generator,
+                                  rng=random.Random(2), clock=clock),
+            clock=clock,
+            poll_seconds=0.05,
+            purger=Purger(analyses, 3600),
+            store=store,
+            limiter=RateLimiter(store, rules_from(configured)),
         )
-        app = create_app(Settings(_env_file=None, **values, **settings), services)
-        return TestClient(app, raise_server_exceptions=False)
+        app = create_app(configured, services)
+        client = TestClient(app, raise_server_exceptions=False)
+        client.services = services
+        return client
 
     return make
 
@@ -251,8 +346,8 @@ def client(make_client):
 
 @pytest.fixture
 def auth(make_token):
-    def headers(owner="owner-1", kind="user"):
-        return {"Authorization": f"Bearer {make_token(sub=owner, kind=kind)}"}
+    def headers(owner="owner-1", kind="user", ip=None):
+        return {"Authorization": f"Bearer {make_token(sub=owner, kind=kind, ip=ip)}"}
 
     return headers
 
@@ -269,3 +364,20 @@ def upload(client, files, auth):
         )
 
     return send
+
+
+@pytest.fixture(scope="session")
+def redis_url():
+    """A Redis to test against, or a skip: `docker compose --profile cache up -d --wait`."""
+    import redis
+
+    from api.settings import Settings
+
+    url = os.environ.get("TEST_REDIS_URL") or Settings().redis_url_value()
+    if not url:
+        pytest.skip("no Redis password: put GETHIRED_REDIS_PASSWORD in .env (see .env.example)")
+    try:
+        redis.Redis.from_url(url, socket_connect_timeout=0.5, socket_timeout=0.5).ping()
+    except redis.RedisError:
+        pytest.skip("no Redis to test against: docker compose --profile cache up -d --wait")
+    return url

@@ -11,8 +11,12 @@ Rules:
   phone           international phone numbers (+ followed by 8 to 15 digits)
   local-path      paths into a Windows home folder, which reveal the user name (they slip
                   into notebook outputs through warnings and object displays)
+  password        a password written in a database URL, or a literal value for a key named
+                  password, secret or token in a configuration file (a value that comes from the
+                  environment, "${NAME}" or "${NAME:-}", is fine; a default hidden in it, "${NAME:-x}", is not)
   forbidden-name  names listed in a private file kept outside the repository (not checked in
-                  generated lock files, whose base64 hashes contain any short word)
+                  generated lock files, whose base64 hashes contain any short word; nor is a
+                  key named like a secret checked there: "js-tokens" is a package, not a token)
 
 In a notebook, the text is checked (code, outputs, metadata) but not the encoded pictures, for
 the same reason as the hashes: long runs of random letters spell short names by chance.
@@ -40,6 +44,18 @@ LOCAL_PATH_RE = re.compile(r"[A-Za-z]:(?:\\+|/)Users(?:\\+|/)[^\\/\"'\s]+")
 DEFAULT_NAMES_FILE = Path(__file__).resolve().parents[1].parent / ".noms_interdits.txt"
 GENERATED_LOCKS = {"package-lock.json", "uv.lock", "pnpm-lock.yaml", "yarn.lock"}
 ENCODED_PICTURES = {"image/png", "image/jpeg", "image/gif", "application/pdf"}
+CONFIG_SUFFIXES = {".yml", ".yaml", ".toml", ".ini", ".cfg", ".json", ".sh"}
+URL_PASSWORD_RE = re.compile(r"://[^\s/:@\"']+:([^\s/@\"']+)@")
+SECRET_KEY_RE = re.compile(
+    r"""^\s*(?:export\s+)?["']?([\w.-]*(?:password|passwd|secret|token)[\w.-]*)["']?\s*[:=]\s*(.*?)\s*$""",
+    re.IGNORECASE | re.MULTILINE,
+)
+# What stands for a password without being one: a word, stars, a name taken from the environment.
+PLACEHOLDER_RE = re.compile(
+    r"^(?:password|passwd|pass|pw|\*+|x+|<.*>|\$\{[^}:]+\}|\$\{[^}:]+:-\}|\$\{[^}:]+:\?[^}]*\}|\$\(.*\))$",
+    re.IGNORECASE,
+)
+NOT_A_VALUE = {"", "null", "none", "true", "false", "~"}
 
 
 class Violation(NamedTuple):
@@ -130,6 +146,14 @@ def check_file(path: Path, forbidden: Sequence[str]) -> list[Violation]:
         violations.append(Violation(shown, "phone", match.group(0)))
     for match in LOCAL_PATH_RE.finditer(text):
         violations.append(Violation(shown, "local-path", match.group(0)))
+    for match in URL_PASSWORD_RE.finditer(text):
+        if not PLACEHOLDER_RE.match(match.group(1)):
+            violations.append(Violation(shown, "password", "a password written in a URL"))
+    if (suffix in CONFIG_SUFFIXES or name == "Dockerfile") and name not in GENERATED_LOCKS:
+        for match in SECRET_KEY_RE.finditer(text):
+            value = re.sub(r"\s+#.*$", "", match.group(2)).rstrip(",").strip("\"'")
+            if value.lower() not in NOT_A_VALUE and not PLACEHOLDER_RE.match(value):
+                violations.append(Violation(shown, "password", f"a literal value for {match.group(1)}"))
     for forbidden_name in [] if name in GENERATED_LOCKS else forbidden:
         pattern = r"(?<!\w)" + re.escape(forbidden_name) + r"(?!\w)"
         if re.search(pattern, text, flags=re.IGNORECASE):

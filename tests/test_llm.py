@@ -180,3 +180,14 @@ def test_calls_of_a_model_can_be_spaced_out(tmp_path, sent):
 
     assert waited == [15.0]  # the first call and a call after the delay do not wait
     assert len(sent) == 3
+
+
+@pytest.mark.parametrize("address", ["file:///etc/passwd", "ftp://example.net/x", "gopher://example.net", "/etc/passwd"])
+def test_a_model_is_only_called_over_http_or_https(tmp_path, monkeypatch, address):
+    from core import llm
+
+    monkeypatch.setitem(llm.PROVIDERS["groq"], "url", address)
+    path = env_file(tmp_path, "GROQ_API_KEY=not-a-real-key\n")
+
+    with pytest.raises(ValueError, match="http"):
+        connect("groq", path)

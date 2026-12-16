@@ -14,7 +14,7 @@ target_metadata = Base.metadata
 def run_migrations_offline() -> None:
     """`alembic upgrade head --sql`: writes the SQL without a database."""
     context.configure(
-        url=get_settings().database_url.get_secret_value(),
+        url="postgresql+psycopg://",  # only the kind of database is needed to write the SQL
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -30,7 +30,7 @@ def run_migrations_online() -> None:
         with context.begin_transaction():
             context.run_migrations()
         return
-    engine = create_engine(get_settings().database_url.get_secret_value())
+    engine = create_engine(get_settings().database_url_value())
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():

@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from api.auth import TokenVerifier
 from api.errors import install_errors
 from api.middleware import BodyLimit, install_middleware
+from api.quiz_routes import router as quiz_router
 from api.routes import router
 from api.services import load_services
 from api.settings import Settings, get_settings
@@ -34,7 +35,18 @@ def create_app(settings: Settings | None = None, services=None) -> FastAPI:
     async def lifespan(app: FastAPI):
         if app.state.services is None:
             app.state.services = load_services(settings)
-        yield
+        preparer = app.state.services.preparer
+        preparer.start()
+        preparer.resume()  # the quizzes that were being prepared when the server stopped
+        purger = app.state.services.purger
+        if purger:
+            purger.start()
+        try:
+            yield
+        finally:
+            preparer.stop()
+            if purger:
+                purger.stop()
 
     closed = {} if settings.api_docs else {"docs_url": None, "redoc_url": None, "openapi_url": None}
     app = FastAPI(title="GetHired API", version="0.1.0", lifespan=lifespan, **closed)
@@ -46,4 +58,5 @@ def create_app(settings: Settings | None = None, services=None) -> FastAPI:
     install_errors(app)
     app.add_middleware(BodyLimit, limits={"/api/cv": UPLOAD_LIMIT}, default=JSON_BODY_LIMIT)
     app.include_router(router)
+    app.include_router(quiz_router)
     return app

@@ -20,7 +20,7 @@ def client(verifier):
 
     @app.get("/private")
     def private(owner: Annotated[Owner, Depends(current_owner)]):
-        return {"id": owner.id, "kind": owner.kind}
+        return {"id": owner.id, "kind": owner.kind, "ip": owner.ip}
 
     @app.get("/public")
     def public():
@@ -37,7 +37,7 @@ def call(client, token=None, scheme="Bearer"):
 def test_a_signed_token_names_the_owner(client, make_token):
     reply = call(client, make_token(sub="user-7", kind="user"))
 
-    assert reply.status_code == 200 and reply.json() == {"id": "user-7", "kind": "user"}
+    assert reply.status_code == 200 and reply.json() == {"id": "user-7", "kind": "user", "ip": None}
 
 
 def test_a_token_without_a_kind_is_a_guest_who_is_kept_less_long(client, make_token):
@@ -109,3 +109,15 @@ def test_a_kind_that_does_not_exist_is_refused(client, make_token):
 def test_garbage_is_refused_without_an_error_of_ours(client):
     refuses(client, "not.a.token")
     refuses(client, "x" * 5000)
+
+
+def test_the_address_of_the_visitor_is_taken_from_the_token_when_there_is_one(client, make_token):
+    reply = client.get("/private", headers={"Authorization": f"Bearer {make_token(ip='203.0.113.7')}"})
+
+    assert reply.json()["ip"] == "203.0.113.7"
+    assert client.get("/private", headers={"Authorization": f"Bearer {make_token()}"}).json()["ip"] is None
+
+
+@pytest.mark.parametrize("ip", ["", "x" * 65, 42])
+def test_an_address_that_is_not_a_short_text_is_refused(client, make_token, ip):
+    refuses(client, make_token(ip=ip))

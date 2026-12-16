@@ -5,11 +5,24 @@ from starlette.responses import JSONResponse, Response
 
 from api.db.ids import uuid7
 
+# On every answer. The API only speaks JSON and event streams: nothing in it is ever a page, so
+# nothing may be shown, framed, scripted or cached, and a browser that reaches it is told so.
+SECURITY_HEADERS = {
+    "Cache-Control": "no-store",  # the answers hold a person's data: no cache keeps them
+    "X-Content-Type-Options": "nosniff",  # and no browser guesses their type
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Cross-Origin-Resource-Policy": "same-origin",
+}
+DOCUMENTATION_PAGES = ("/docs", "/redoc")  # when asked for (API_DOCS), they are pages: no CSP
 
-def private(response: Response, request_id: str | None) -> Response:
-    """The answers hold a person's data: no cache keeps them, and no browser guesses their type."""
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["X-Content-Type-Options"] = "nosniff"
+
+def private(response: Response, request_id: str | None, page: bool = False) -> Response:
+    for name, value in SECURITY_HEADERS.items():
+        if not (page and name == "Content-Security-Policy"):
+            response.headers[name] = value
     if request_id:
         response.headers["X-Request-ID"] = request_id
     return response
@@ -20,7 +33,8 @@ def install_middleware(app: FastAPI) -> None:
     async def numbered(request: Request, call_next):
         request_id = uuid7().hex
         request.state.request_id = request_id
-        return private(await call_next(request), request_id)
+        page = request.url.path in DOCUMENTATION_PAGES
+        return private(await call_next(request), request_id, page)
 
 
 class BodyTooLarge(Exception):

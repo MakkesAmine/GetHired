@@ -2,20 +2,40 @@
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
 
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
-LOCAL_DATABASE = "postgresql+psycopg://gethired:gethired-dev@127.0.0.1:5434/gethired"
+# The local database of docker-compose.yml. Its password is the only thing that is not written here.
+LOCAL = {"username": "gethired", "host": "127.0.0.1", "port": 5434, "database": "gethired"}
+
+
+class DatabaseNotConfigured(ValueError):
+    """Neither DATABASE_URL nor GETHIRED_DB_PASSWORD is set."""
 
 
 class Settings(BaseSettings):
     # The .env file also holds the keys of the language models: what is not ours is left alone.
     model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8-sig", extra="ignore")
 
-    # The URL holds the password: a secret, so it never shows up when the settings are printed.
-    database_url: SecretStr = SecretStr(LOCAL_DATABASE)
+    # Either a full URL (another server), or only the password of the local database. Both are
+    # secrets: they never show up when the settings are printed, and neither is written in the code.
+    database_url: SecretStr | None = None
+    gethired_db_password: SecretStr | None = None
+
+    # The cache and the counters of the limits: Redis when there is one, the process otherwise.
+    redis_url: SecretStr | None = None
+    gethired_redis_password: SecretStr | None = None
+
+    # What one owner may ask for in an hour (an address may do a few times that).
+    limit_cv: int = Field(10, ge=1)
+    limit_offers: int = Field(30, ge=1)
+    limit_matches: int = Field(60, ge=1)
+    limit_quizzes: int = Field(6, ge=1)
+    limit_address_factor: int = Field(3, ge=1)
     quiz_questions_per_level: int = Field(3, ge=1)
 
     # Who may call: tokens signed by the interface with this secret. No default: a server that
@@ -29,6 +49,7 @@ class Settings(BaseSettings):
     user_retention_days: int = Field(30, ge=1)
     max_parallel_analyses: int = Field(2, ge=1)
     reading_timeout_seconds: float = Field(20, gt=0)
+    purge_interval_seconds: float = Field(3600, gt=0)  # how often what has expired is deleted
     api_docs: bool = False  # the documentation pages of the API: closed unless asked for
 
     @field_validator("auth_secret")
@@ -37,6 +58,31 @@ class Settings(BaseSettings):
         if secret is not None and len(secret.get_secret_value()) < 32:
             raise ValueError("the signing secret needs at least 32 characters")
         return secret
+
+
+    def database_url_value(self) -> str:
+        """The address of the database, with its password: for the engine, never for a log."""
+        if self.database_url is not None and self.database_url.get_secret_value():
+            return self.database_url.get_secret_value()
+        if self.gethired_db_password is None or not self.gethired_db_password.get_secret_value():
+            raise DatabaseNotConfigured(
+                "no database is set: put GETHIRED_DB_PASSWORD (the local database of "
+                "docker-compose.yml) or DATABASE_URL in .env, see .env.example"
+            )
+        url = URL.create(
+            "postgresql+psycopg", password=self.gethired_db_password.get_secret_value(), **LOCAL
+        )
+        return url.render_as_string(hide_password=False)
+
+
+    def redis_url_value(self) -> str | None:
+        """The address of Redis, or None: the API then keeps its counters in its own memory."""
+        if self.redis_url is not None and self.redis_url.get_secret_value():
+            return self.redis_url.get_secret_value()
+        if self.gethired_redis_password is None or not self.gethired_redis_password.get_secret_value():
+            return None
+        password = quote(self.gethired_redis_password.get_secret_value(), safe="")
+        return f"redis://:{password}@127.0.0.1:6380/0"
 
 
 @lru_cache

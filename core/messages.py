@@ -2,7 +2,7 @@
 
 CV_ADVICE = {
     "text": {
-        "fr": "Aucun texte n'est lisible : ton CV est une image. Exporte-le en PDF depuis ton "
+        "fr": "Aucun texte n'est lisible : votre CV est une image. Exportez-le en PDF depuis votre "
         "traitement de texte, sinon les logiciels de recrutement ne le liront pas.",
         "en": "No text can be read: your CV is a picture. Export it as a PDF from your text "
         "editor, or recruitment software will not read it.",
@@ -14,61 +14,61 @@ CV_ADVICE = {
         "as cheating: remove it.",
     },
     "length": {
-        "fr": "Ton CV fait {pages} pages. Vise une page, deux au maximum.",
+        "fr": "Votre CV fait {pages} pages. Visez une page, deux au maximum.",
         "en": "Your CV is {pages} pages long. Aim for one page, two at most.",
     },
     "experience_section": {
-        "fr": "Ajoute une section « Expérience », sous ce titre, avec tes postes et tes stages. "
+        "fr": "Ajoutez une section « Expérience », sous ce titre, avec vos postes et vos stages. "
         "Sans expérience, des projets détaillés comptent en partie.",
         "en": "Add a section titled “Experience” with your jobs and internships. Without any, "
         "detailed projects count in part.",
     },
     "education_section": {
-        "fr": "Ajoute une section « Formation » avec tes diplômes et leurs années.",
+        "fr": "Ajoutez une section « Formation » avec vos diplômes et leurs années.",
         "en": "Add a section titled “Education” with your degrees and their years.",
     },
     "skills_section": {
-        "fr": "Ajoute une section « Compétences » : c'est la première chose qu'un logiciel "
+        "fr": "Ajoutez une section « Compétences » : c'est la première chose qu'un logiciel "
         "de recrutement cherche.",
         "en": "Add a section titled “Skills”: it is the first thing recruitment software "
         "looks for.",
     },
     "email": {
-        "fr": "Aucune adresse e-mail trouvée : mets-la en haut de ton CV.",
+        "fr": "Aucune adresse e-mail trouvée : mettez-la en haut de votre CV.",
         "en": "No e-mail address found: put it at the top of your CV.",
     },
     "phone": {
-        "fr": "Aucun numéro de téléphone trouvé : ajoute-le à côté de ton e-mail.",
+        "fr": "Aucun numéro de téléphone trouvé : ajoutez-le à côté de votre e-mail.",
         "en": "No phone number found: add it next to your e-mail.",
     },
     "dates": {
-        "fr": "Tes expériences n'ont pas de dates lisibles. Écris-les ainsi : 2022 - 2024.",
+        "fr": "Vos expériences n'ont pas de dates lisibles. Écrivez-les ainsi : 2022 - 2024.",
         "en": "Your experience has no readable dates. Write them like this: 2022 - 2024.",
     },
     "chronology": {
-        "fr": "Range tes expériences de la plus récente à la plus ancienne, avec leurs dates.",
+        "fr": "Rangez vos expériences de la plus récente à la plus ancienne, avec leurs dates.",
         "en": "Order your experience from the most recent to the oldest, with its dates.",
     },
     "action_verbs": {
-        "fr": "{share} % de tes lignes d'expérience commencent par une action. Commence-les par "
+        "fr": "{share} % de vos lignes d'expérience commencent par une action. Commencez-les par "
         "« Développé », « Réduit », « Organisé »…",
         "en": "{share}% of your experience lines start with an action. Start them with "
         "“Built”, “Reduced”, “Organised”…",
     },
     "quantified": {
-        "fr": "{share} % de tes lignes d'expérience donnent un résultat concret. Ajoute des "
+        "fr": "{share} % de vos lignes d'expérience donnent un résultat concret. Ajoutez des "
         "chiffres vrais : combien, en combien de temps, quel gain.",
         "en": "{share}% of your experience lines give a concrete result. Add true figures: how "
         "many, how fast, what was gained.",
     },
     "skill_count": {
         "fr": "Nombre de compétences reconnues : {found}. Nomme précisément les outils et les "
-        "savoir-faire que tu maîtrises.",
+        "savoir-faire que vous maîtrisez.",
         "en": "Skills recognised: {found}. Name precisely the tools and know-how you master.",
     },
     "skills_proven": {
-        "fr": "Compétences listées que tes expériences montrent : {proven} sur {listed}. Dis où "
-        "tu as utilisé les autres.",
+        "fr": "Compétences listées que vos expériences montrent : {proven} sur {listed}. Dites où "
+        "vous avez utilisé les autres.",
         "en": "Listed skills that your experience shows: {proven} of {listed}. Say where you "
         "used the others.",
     },
@@ -77,11 +77,11 @@ CV_ADVICE = {
         "en": "Some lines are too long (over 30 words). One fact per line.",
     },
     "varied_verbs": {
-        "fr": "Tes lignes commencent souvent par le même mot. Varie les verbes.",
+        "fr": "Vos lignes commencent souvent par le même mot. Variez les verbes.",
         "en": "Your lines often start with the same word. Vary your verbs.",
     },
     "one_language": {
-        "fr": "Ton CV mélange le français et l'anglais. Choisis la langue de l'offre.",
+        "fr": "Votre CV mélange le français et l'anglais. Choisissez la langue de l'offre.",
         "en": "Your CV mixes French and English. Pick the language of the job ad.",
     },
 }
@@ -183,16 +183,16 @@ REPORT = {
 
 QUIZ = {
     "fr": {
-        "intro": "Compétences demandées par l'offre et présentes dans ton CV : {skills}.\n"
-        "{count} questions, 60 secondes chacune. Toi seul vois le résultat. "
-        "Réponds avec 1, 2, 3 ou 4.",
+        "intro": "Compétences demandées par l'offre et présentes dans votre CV : {skills}.\n"
+        "{count} questions, 60 secondes chacune. Vous seul voyez le résultat. "
+        "Répondez avec 1, 2, 3 ou 4.",
         "preparing": "Préparation de la question suivante…",
         "question": "Question {number} sur {count} : {skill} (niveau {level} sur 3)",
         "level": "niveau {level}",
-        "prompt": "Ta réponse (1-4) > ",
+        "prompt": "Votre réponse (1-4) > ",
         "too_late": "Trop tard : plus de 60 secondes, la réponse n'est pas comptée.",
         "skipped": "Pas de question fiable pour « {skill} » au niveau {level} : elle est passée.",
-        "no_skill": "Aucune compétence à la fois demandée par l'offre et montrée par ton CV ne "
+        "no_skill": "Aucune compétence à la fois demandée par l'offre et montrée par votre CV ne "
         "peut être testée par un QCM.",
         "nothing": "Aucune question n'a pu être préparée.",
         "quota": "La limite gratuite de Groq pour aujourd'hui est atteinte pour au moins un "
@@ -215,8 +215,8 @@ QUIZ = {
         "limits": "Trois questions donnent une indication, pas une preuve : une question fausse "
         "suffit à faire baisser une compétence.",
         "warning": "Ces questions sont écrites par une IA et ne sont pas vérifiées par une "
-        "personne : environ une sur cinq peut être fausse ou ambiguë. Si une réponse te semble "
-        "fausse, signale le numéro de la question.",
+        "personne : environ une sur cinq peut être fausse ou ambiguë. Si une réponse vous semble "
+        "fausse, signalez le numéro de la question.",
     },
     "en": {
         "intro": "Skills asked by the ad and shown in your CV: {skills}.\n"

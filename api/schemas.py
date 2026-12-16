@@ -40,10 +40,34 @@ class CvAnalysis(Out):
     scanned: bool  # the file was a picture: there was nothing to read
     pages: int | None  # a Word file has none
     categories: list[Category]
-    advice: list[str]
+    advice: list[str]  # empty for a guest: the corrections are for people with an account
+    advice_count: int  # how many there are, so that a guest knows what an account unlocks
+    advice_locked: bool
     hidden: list[HiddenNote]  # invisible text that was left out of the reading
     created_at: datetime
     expires_at: datetime
+
+
+class DataCounts(Out):
+    cvs: int
+    offers: int
+    matches: int
+    quizzes: int
+
+
+class Me(Out):
+    id: str
+    kind: Literal["guest", "user"]
+    data: DataCounts  # what is kept for this owner, and not expired
+    expires_at: datetime | None  # when the first of it is erased
+
+
+class Adopted(Out):
+    moved: DataCounts  # how many of each came from the guest
+
+
+class Erased(Out):
+    deleted: DataCounts  # how many of each were deleted
 
 
 class SkillOut(Out):
@@ -65,6 +89,85 @@ class OfferAnalysis(Out):
     driving_licence: bool
     created_at: datetime
     expires_at: datetime
+
+
+class QuizCreate(In):
+    cv_id: UUID
+    offer_id: UUID
+    language: Language = "fr"
+
+
+class QuizState(Out):
+    id: UUID
+    language: Language
+    status: Literal["preparing", "ready", "failed"]
+    failure: Literal["no_skill", "nothing_prepared"] | None
+    quota_reached: bool  # the models are out of requests for now: some questions could not be written
+    skills: list[str]
+    planned_count: int | None  # None until the skills are chosen
+    prepared_count: int
+    answered_count: int
+    finished: bool
+    created_at: datetime
+    expires_at: datetime
+
+
+class AskedQuestion(Out):
+    """A question as the candidate sees it: no answer, no explanation, choices in a mixed order."""
+
+    number: int
+    skill: str
+    level: int
+    stem: str
+    choices: list[str]
+    seconds_left: float
+
+
+class NextQuestion(Out):
+    state: Literal["question", "preparing", "finished", "failed"]
+    question: AskedQuestion | None = None
+    retry_after: int | None = None
+
+
+class AnswerIn(In):
+    number: int = Field(ge=1, le=12)
+    choice: int | None = Field(default=None, ge=0, le=3)  # a position among the choices shown
+
+
+class AnswerOut(Out):
+    number: int
+    late: bool
+    finished: bool
+
+
+class OutcomeOut(Out):
+    number: int
+    skill: str
+    level: int
+    stem: str
+    your_choice: str | None
+    right_choices: list[str]
+    right: bool
+    late: bool
+    explanation: str
+
+
+class SkillVerdict(Out):
+    skill: str
+    right: int
+    asked: int
+    verdict: str
+    label: str
+
+
+class QuizResult(Out):
+    quiz_id: UUID
+    right: int
+    total: int
+    skills: list[SkillVerdict]
+    outcomes: list[OutcomeOut]
+    limits: str
+    warning: str
 
 
 class MatchCreate(In):

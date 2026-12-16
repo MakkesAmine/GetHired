@@ -83,6 +83,14 @@ def test_generated_lock_files_skip_the_name_check_only(tmp_path):
     assert rules(found) == {"forbidden-name"}
 
 
+def test_a_dependency_named_like_a_secret_is_not_a_secret_in_a_lock_file(tmp_path):
+    """`"js-tokens": "^4.0.0"` is a package and its version, not a token."""
+    lock = '"node_modules/js-tokens": {"version": "4.0.0"}, "js-tokens": "^4.0.0"'
+    assert check_commit.check_file(write(tmp_path, "web/package-lock.json", lock), []) == []
+    found = check_commit.check_file(write(tmp_path, "settings.json", '{\n  "api_token": "abc123xyz"\n}'), [])
+    assert rules(found) == {"password"}  # a real configuration file is still checked
+
+
 def test_skips_binary_and_missing_files(tmp_path):
     png = write(tmp_path, "logo.png", b"\x89PNG\r\n\x1a\n\x00\x00" + PERSONAL_EMAIL.encode())
     assert check_commit.check_file(png, ["Acme"]) == []
@@ -147,3 +155,72 @@ def test_ignores_a_name_spelled_by_chance_inside_a_notebook_picture(tmp_path):
 def test_still_finds_a_name_written_anywhere_else_in_a_notebook(tmp_path, content):
     found = check_commit.check_file(write(tmp_path, "n.ipynb", content), ["Acme"])
     assert rules(found) == {"forbidden-name"}
+
+
+# Passwords. The secrets of these samples are assembled at runtime, like the e-mails above.
+
+SECRET = "s3cret" + "value9"
+
+
+def test_refuses_a_password_written_in_a_database_url(tmp_path):
+    url = "postgresql+psycopg://app:" + SECRET + "@127.0.0.1:5434/app"
+
+    found = check_commit.check_file(write(tmp_path, "settings.py", f'URL = "{url}"\n'), [])
+
+    assert rules(found) == {"password"}
+    assert SECRET not in str(found)  # the report must not repeat the secret it found
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgresql://user:password@localhost/db",
+        "postgresql://user:pw@localhost:5432/app",
+        "postgresql://user:${DB_PASSWORD}@localhost/db",
+        "postgresql://user:<password>@localhost/db",
+        "postgresql://user:****@localhost/db",
+        "postgresql://user@localhost/db",
+    ],
+)
+def test_allows_a_database_url_with_a_placeholder_or_no_password(tmp_path, url):
+    assert check_commit.check_file(write(tmp_path, "notes.py", f'URL = "{url}"\n'), []) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"      POSTGRES_PASSWORD: {SECRET}",
+        f'      POSTGRES_PASSWORD: "{SECRET}"',
+        f"      POSTGRES_PASSWORD: ${{DB_PASSWORD:-{SECRET}}}",  # a default hides a password too
+        f"api_secret = '{SECRET}'",
+        f'  "access_token": "{SECRET}"',
+    ],
+)
+def test_refuses_a_literal_password_in_a_configuration_file(tmp_path, line):
+    for name in ("docker-compose.yml", "config.toml", "settings.json", "deploy.sh", "Dockerfile"):
+        found = check_commit.check_file(write(tmp_path, name, line + "\n"), [])
+
+        assert rules(found) == {"password"}, name
+        assert SECRET not in str(found)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "      POSTGRES_PASSWORD: ${DB_PASSWORD}",
+        "      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}",
+        "      POSTGRES_PASSWORD:",
+        "      REDIS_PASSWORD: ${GETHIRED_REDIS_PASSWORD:-}",  # nothing is hidden in an empty default
+        "      POSTGRES_PASSWORD: <the password>",
+        "secret_name = null",
+        "# POSTGRES_PASSWORD: needs to be set",
+    ],
+)
+def test_allows_a_password_that_comes_from_the_environment(tmp_path, line):
+    assert check_commit.check_file(write(tmp_path, "docker-compose.yml", line + "\n"), []) == []
+
+
+def test_python_code_is_not_judged_by_its_variable_names(tmp_path):
+    code = "auth_secret: SecretStr | None = None\ntoken = read_token()\n"
+
+    assert check_commit.check_file(write(tmp_path, "settings.py", code), []) == []

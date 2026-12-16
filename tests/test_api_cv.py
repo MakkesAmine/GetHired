@@ -105,6 +105,35 @@ def test_a_guest_is_kept_a_day_and_a_registered_user_longer(upload):
     assert abs(lifetime(user) - timedelta(days=30)) < timedelta(minutes=1)
 
 
+# The corrections are for people with an account: a guest sees the score and what it is made of
+
+
+def test_a_guest_sees_the_score_but_the_corrections_stay_locked(client, upload, auth):
+    guest, user = upload(kind="guest").json(), upload(kind="user").json()
+
+    assert guest["adviceLocked"] is True and guest["advice"] == []
+    assert guest["adviceCount"] == user["adviceCount"] == len(user["advice"]) > 0
+    assert user["adviceLocked"] is False
+    assert (guest["score"], guest["categories"]) == (user["score"], user["categories"])
+    again = client.get(f"/api/cv/{guest['id']}", headers=auth("owner-1", "guest")).json()
+    assert again["advice"] == [] and again["adviceLocked"] is True
+
+
+def test_the_locked_corrections_are_not_in_the_reply_at_all(upload):
+    user = upload(kind="user").json()
+    guest = upload(kind="guest")
+
+    assert all(line not in guest.text for line in user["advice"])  # not hidden by the screen: not sent
+
+
+def test_the_same_person_sees_the_corrections_once_signed_in_with_an_account(client, upload, auth):
+    guest = upload(owner="visitor-1", kind="guest").json()
+
+    later = client.get(f"/api/cv/{guest['id']}", headers=auth("visitor-1", "user")).json()
+
+    assert later["adviceLocked"] is False and len(later["advice"]) == guest["adviceCount"] > 0
+
+
 def test_nothing_is_read_without_a_token(client, files):
     reply = client.post("/api/cv", files={"file": ("cv.docx", files.docx())})
 

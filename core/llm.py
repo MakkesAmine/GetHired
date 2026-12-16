@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import urlparse
 
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 
@@ -86,6 +87,8 @@ def connect(
     its `requests` and `tokens` attributes.
     """
     config = PROVIDERS[provider]
+    if urlparse(config["url"]).scheme not in ("http", "https"):  # never file: or another scheme
+        raise ValueError(f"the address of {provider} must be http or https")
     model = model or setting(f"{provider.upper()}_MODEL", env_file) or config["model"]
     headers = {"Content-Type": "application/json", "User-Agent": "gethired/0.1"}
     if config["key"]:
@@ -112,10 +115,10 @@ def connect(
             "response_format": shape,
             **(config["options"] if options is None else options),
         }
-        request = urllib.request.Request(config["url"], json.dumps(body).encode(), headers)
+        request = urllib.request.Request(config["url"], json.dumps(body).encode(), headers)  # noqa: S310  http(s) only, checked above
         for waits in range(MAX_WAITS + 1):
             try:
-                with urllib.request.urlopen(request, timeout=timeout) as response:
+                with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310  idem
                     reply = json.load(response)
                 break
             except urllib.error.HTTPError as error:
