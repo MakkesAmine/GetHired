@@ -47,7 +47,7 @@ const fr = {
     pageTitle: "Votre CV",
     resultTitle: "Votre CV, corrigé.",
     ledgerTitle: "Ce qui fait la note",
-    ledgerHint: "Six critères. Survolez-en un pour voir les corrections liées.",
+    ledgerHint: "Cinq critères. Survolez-en un pour voir les corrections liées.",
     adviceTitle: "Les corrections",
     adviceHintUnlocked: "{n} corrections, à appliquer dans l'ordre.",
     adviceNone: "Rien à corriger : votre CV remplit déjà tous les critères.",

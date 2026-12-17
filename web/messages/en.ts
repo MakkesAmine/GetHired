@@ -48,7 +48,7 @@ const en: Dictionary = {
     pageTitle: "Your CV",
     resultTitle: "Your CV, marked.",
     ledgerTitle: "What makes the score",
-    ledgerHint: "Six criteria. Hover one to see the related corrections.",
+    ledgerHint: "Five criteria. Hover one to see the related corrections.",
     adviceTitle: "The corrections",
     adviceHintUnlocked: "{n} corrections, to apply in order.",
     adviceNone: "Nothing to correct: your CV already meets every criterion.",

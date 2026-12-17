@@ -197,6 +197,7 @@ def test_the_logs_never_hold_what_a_person_wrote(make_client, fake_finder, auth,
 def test_the_server_listens_on_this_computer_only_unless_told_otherwise(monkeypatch):
     started = {}
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: started.update(args=args, **kwargs))
+    monkeypatch.setattr("api.memory.free_gb", lambda: 64.0)  # this test is not about the memory
 
     main([])
 
@@ -208,6 +209,7 @@ def test_the_server_listens_on_this_computer_only_unless_told_otherwise(monkeypa
 def test_the_address_and_the_port_can_be_chosen(monkeypatch):
     started = {}
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: started.update(kwargs))
+    monkeypatch.setattr("api.memory.free_gb", lambda: 64.0)
 
     main(["--host", "0.0.0.0", "--port", "9000"])
 
