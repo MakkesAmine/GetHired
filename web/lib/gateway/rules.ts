@@ -2,8 +2,8 @@ import { isIP } from "node:net";
 
 /** The first part of the addresses of the API that the browser may reach, through the gateway. `health`
  * and everything else stay out: the browser has no use for them. */
-const ALLOWED_ROOTS = new Set(["cv", "offers", "matches", "quizzes", "me"]);
-const METHODS = new Set(["GET", "POST", "DELETE"]);
+const ALLOWED_ROOTS = new Set(["cv", "offers", "matches", "quizzes", "me", "profile", "applications", "rewrites", "letters", "resumes"]);
+export const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 const SEGMENT = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_SEGMENTS = 6;
 
@@ -11,6 +11,20 @@ export type Target = { ok: true; path: string } | { ok: false; status: number; c
 
 const NOT_FOUND: Target = { ok: false, status: 404, code: "not_found" };
 const NOT_ALLOWED: Target = { ok: false, status: 405, code: "method_not_allowed" };
+
+/** The only things that may be removed, replaced or changed: everything else is read or created. */
+function changeAllowed(verb: string, segments: string[]): boolean {
+  const path = segments.join("/");
+  const oneApplication = segments.length === 2 && segments[0] === "applications" && segments[1] !== "stats";
+  const oneSet = segments.length === 2 && segments[0] === "rewrites";
+  const oneLine = segments.length === 4 && segments[0] === "rewrites" && segments[2] === "lines";
+  const oneLetter = segments.length === 2 && segments[0] === "letters";
+  const oneResume = segments.length === 2 && segments[0] === "resumes" && !["score", "import", "from-cv", "adapt", "match"].includes(segments[1]!);
+  if (verb === "DELETE") return path === "me/data" || path === "me/all" || oneApplication || oneSet || oneLetter || oneResume;
+  if (verb === "PATCH") return oneApplication || oneLine || oneLetter;
+  if (verb === "PUT") return path === "profile" || oneResume;
+  return true;
+}
 
 /** Which address of the API a call to `/backend/...` means, or why it is refused. Only plain words,
  * numbers, dashes and underscores get through: no `..`, no encoded slash, no query smuggled in a segment. */
@@ -22,7 +36,8 @@ export function resolveTarget(segments: string[], method: string): Target {
   if (segments[0] === "me" && segments[1] === "adopt") return NOT_FOUND;
   const verb = method.toUpperCase();
   if (!METHODS.has(verb)) return NOT_ALLOWED;
-  if (verb === "DELETE" && segments.join("/") !== "me/data") return NOT_ALLOWED;
+  // What changes or removes is allowed address by address, never as a whole method.
+  if (!changeAllowed(verb, segments)) return NOT_ALLOWED;
   return { ok: true, path: `/api/${segments.join("/")}` };
 }
 

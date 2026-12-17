@@ -6,8 +6,7 @@
 #   docker compose down -v          stop it and erase the data
 #
 # The password is not written here: put GETHIRED_DB_PASSWORD in .env (Docker Compose reads that
-# file by itself; see .env.example). Without it, nothing starts. The script
-# scripts/set_db_password.ps1 makes a random one and puts it there.
+# file by itself; see .env.example for how to make one). Without it, nothing starts.
 services:
   db:
     image: postgres:17
@@ -28,7 +27,7 @@ services:
 
   # The cache and the counters of the limits (optional: without it the API uses its own memory).
   #   docker compose --profile cache up -d --wait
-  # Needs GETHIRED_REDIS_PASSWORD in .env (scripts/set_redis_password.ps1). Nothing is saved to
+  # Needs GETHIRED_REDIS_PASSWORD in .env (see .env.example). Nothing is saved to
   # disk: it is only a cache, and what it holds expires.
   cache:
     image: redis:7-alpine

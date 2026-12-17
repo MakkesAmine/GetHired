@@ -9,10 +9,15 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from api.account_routes import router as account_router
+from api.application_routes import router as application_router
 from api.auth import TokenVerifier
 from api.errors import install_errors
+from api.letter_routes import router as letter_router
 from api.middleware import BodyLimit, install_middleware
 from api.quiz_routes import router as quiz_router
+from api.resume_routes import router as resume_router
+from api.rewrite_routes import router as rewrite_router
 from api.routes import router
 from api.services import load_services
 from api.settings import Settings, get_settings
@@ -56,7 +61,13 @@ def create_app(settings: Settings | None = None, services=None) -> FastAPI:
     )
     install_middleware(app)
     install_errors(app)
-    app.add_middleware(BodyLimit, limits={"/api/cv": UPLOAD_LIMIT}, default=JSON_BODY_LIMIT)
+    app.add_middleware(BodyLimit, limits={"/api/cv": UPLOAD_LIMIT, "/api/resumes/import": UPLOAD_LIMIT},
+                       default=JSON_BODY_LIMIT)
     app.include_router(router)
+    app.include_router(account_router)
+    app.include_router(application_router)
     app.include_router(quiz_router)
+    app.include_router(rewrite_router)
+    app.include_router(letter_router)
+    app.include_router(resume_router)
     return app

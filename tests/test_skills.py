@@ -121,35 +121,6 @@ def test_dictionary_ignores_one_letter_labels():
     assert S.SkillDictionary(["R", "C"]).find(["R", "and", "C"]) == []
 
 
-def test_writes_skills_between_brackets_for_a_person_to_check():
-    assert S.write_brackets(["Vous", "savez", "souder", "."], [(1, 3)]) == "Vous [savez souder] ."
-
-
-@pytest.mark.parametrize(
-    ("tokens", "spans"),
-    [
-        (["Excel", "et", "Word"], [(0, 1), (2, 3)]),
-        (["Conduite", "d'", "un", "chariot"], [(0, 4)]),
-        (["Aucune", "compétence", "ici", "."], []),
-    ],
-)
-def test_reads_back_what_was_written(tokens, spans):
-    assert S.read_brackets(S.write_brackets(tokens, spans)) == (tokens, spans)
-
-
-def test_reads_brackets_typed_by_hand_with_spaces_inside():
-    assert S.read_brackets("Vous maîtrisez [ la soudure TIG ] .") == (
-        ["Vous", "maîtrisez", "la", "soudure", "TIG", "."],
-        [(2, 5)],
-    )
-
-
-@pytest.mark.parametrize("line", ["Vous [savez souder .", "Vous savez] souder", "[a [b] c]"])
-def test_refuses_a_bracket_that_does_not_close_properly(line):
-    with pytest.raises(ValueError, match="bracket"):
-        S.read_brackets(line)
-
-
 def test_turns_web_codes_back_into_characters():
     assert S.split_words("Conseil &amp; vente&#xa0;!") == ["Conseil", "&", "vente", "!"]
 

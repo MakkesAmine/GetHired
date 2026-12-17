@@ -8,10 +8,10 @@ learns nothing from the reason, except that an expired token should be replaced.
 """
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Annotated, Literal
 
 import jwt
-from fastapi import Request
+from fastapi import Depends, Request
 
 from api.errors import ApiError
 
@@ -79,3 +79,10 @@ def current_owner(request: Request) -> Owner:
     if scheme.lower() != "bearer" or not token.strip():
         raise _refused("authentication_required", "Sign in to use this address.")
     return request.app.state.verifier.verify(token.strip())
+
+
+def current_account(owner: Annotated[Owner, Depends(current_owner)]) -> Owner:
+    """The dependency of what is for people with an account: a guest is told to create one."""
+    if owner.kind == "guest":
+        raise ApiError(403, "account_required", "Create an account to use this.")
+    return owner

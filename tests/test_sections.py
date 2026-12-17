@@ -116,3 +116,13 @@ def test_a_text_without_headings_is_all_header():
 )
 def test_recognises_headings_met_on_real_cvs(title, section):
     assert split_sections(f"{title}\ncontent") == {section: "content"}
+
+
+def test_a_list_of_programming_languages_stays_with_the_skills():
+    text = "Compétences\nLanguages: Python, Java, SQL\nFrameworks: React"
+    assert split_sections(text) == {"skills": "Python, Java, SQL\nFrameworks: React"}
+
+
+def test_spoken_languages_labelled_inside_the_skills_are_still_languages():
+    text = "Skills\nPython\nLanguages: French, English (fluent)"
+    assert split_sections(text) == {"skills": "Python", "languages": "French, English (fluent)"}

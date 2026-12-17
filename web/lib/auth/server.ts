@@ -4,8 +4,8 @@ import { anonymous } from "better-auth/plugins";
 import { after } from "next/server";
 import type { Pool } from "pg";
 
-import { sendMail, type MailMessage } from "@/lib/mail/send";
-import { composeMail, localeFromUrl, type MailKind } from "@/lib/mail/templates";
+import { failureOf, sendMail, type MailMessage } from "@/lib/mail/send";
+import { composeMail, localeFromPage, localeFromUrl, type MailKind } from "@/lib/mail/templates";
 
 export interface AuthDeps {
   /** A pool whose connections have `search_path=auth`: the tables of Better Auth live in their own schema. */
@@ -40,11 +40,11 @@ export function createAuth(deps: AuthDeps) {
   const defer = deps.defer ?? deferTask;
 
   /** Never waits, never throws, and never logs what the message holds: it holds a link that gives access. */
-  const mail = (kind: MailKind, to: string, url: string) => {
-    const composed = composeMail(kind, localeFromUrl(url), url);
+  const mail = (kind: MailKind, to: string, url: string, locale = localeFromUrl(url)) => {
+    const composed = composeMail(kind, locale, url);
     defer(
       send({ to, ...composed }).catch((error: unknown) => {
-        console.error("[mail] sending failed:", error instanceof Error ? error.name : "unknown error");
+        console.error("[mail] sending failed:", failureOf(error));
       }),
     );
   };
@@ -61,6 +61,12 @@ export function createAuth(deps: AuthDeps) {
       resetPasswordTokenExpiresIn: ONE_HOUR,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => mail("reset", user.email, url),
+      // Signing up with an address that has an account is answered like a first time: the screen reveals
+      // nothing. The owner of the address is told by e-mail, or would wait for a message that never comes.
+      onExistingUserSignUp: async ({ user }, request) => {
+        const language = localeFromPage(request?.headers.get("referer"));
+        mail("exists", user.email, `${deps.baseURL}/${language}/signin`, language);
+      },
     },
     emailVerification: {
       sendOnSignUp: true,

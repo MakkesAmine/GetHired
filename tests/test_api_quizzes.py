@@ -438,6 +438,8 @@ def test_the_progress_is_sent_as_the_questions_get_ready_and_ends_when_it_is_ove
     assert found[-1][1]["prepared"] == 9 and found[-1][1]["planned"] == 9
     prepared = [data["prepared"] for name, data in found if name == "progress"]
     assert prepared == sorted(prepared)  # never goes back
+    # The skills are chosen after the page is shown: the news carry them.
+    assert found[-1][1]["skills"] and len(found[-1][1]["skills"]) == 3
 
 
 def test_a_quiz_that_failed_ends_its_stream_with_a_failure(make_client, auth, files):

@@ -21,6 +21,7 @@ from api.schemas import (
     Adopted,
     CvAnalysis,
     DataCounts,
+    DurableCounts,
     Erased,
     Language,
     MatchCreate,
@@ -44,6 +45,7 @@ router = APIRouter(prefix="/api")
 # What a file that cannot be read is answered with: (status, stable code), message from the language.
 REFUSALS = {
     "too_large": (413, "file_too_large"),
+    "too_long": (422, "file_too_long"),
     "too_many_pages": (422, "too_many_pages"),
     "unknown_format": (415, "unsupported_format"),
     "damaged": (422, "damaged_file"),
@@ -89,7 +91,10 @@ def health(services: Work, response: Response):
 @router.get("/me", response_model=Me)
 def whoami(owner: Caller, services: Work):
     counts, first = services.analyses.summary(owner.id)
-    return Me(id=owner.id, kind=owner.kind, data=DataCounts(**counts), expires_at=first)
+    durable = DurableCounts(applications=services.applications.count(owner.id),
+                            profiles=services.profiles.count(owner.id),
+                            letters=services.letters.count(owner.id), resumes=services.resumes.count(owner.id))
+    return Me(id=owner.id, kind=owner.kind, data=DataCounts(**counts), durable=durable, expires_at=first)
 
 
 @router.post("/me/adopt", response_model=Adopted)
@@ -191,7 +196,7 @@ def analyse_offer(services: Services, offer_text: str) -> dict:
     profile = read_offer(offer_text, services.finder, services.embedder.queries)
 
     def skills(found):
-        return [{"title": skill.title, "key": skill.key} for skill in found]
+        return [{"title": skill.title, "key": skill.key, "title_fr": skill.title_fr} for skill in found]
 
     return {
         "skills": skills(profile.skills),

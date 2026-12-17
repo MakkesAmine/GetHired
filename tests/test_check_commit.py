@@ -16,7 +16,7 @@ check_commit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_commit)
 
 PERSONAL_EMAIL = "a.b" + "@" + "example.org"
-NOREPLY_EMAIL = "175765951+MakkesAmine" + "@" + "users.noreply.github.com"
+NOREPLY_EMAIL = "12345+someone" + "@" + "users.noreply.github.com"
 PHONE = "+" + "216 98 765 432"
 
 
@@ -59,6 +59,20 @@ def test_refuses_large_file(tmp_path):
 def test_detects_email_but_allows_noreply(tmp_path):
     assert rules(check_commit.check_file(write(tmp_path, "a.py", PERSONAL_EMAIL), [])) == {"email"}
     assert check_commit.check_file(write(tmp_path, "b.py", NOREPLY_EMAIL), []) == []
+
+
+def test_allows_the_public_test_addresses_of_the_mail_service_and_no_other_there(tmp_path):
+    public = "onboarding" + "@" + "resend.dev"
+    someone = "someone" + "@" + "resend.dev"
+
+    assert check_commit.check_file(write(tmp_path, "a.py", public), []) == []
+    assert rules(check_commit.check_file(write(tmp_path, "b.py", someone), [])) == {"email"}
+
+
+def test_a_domain_that_only_ends_like_an_allowed_one_is_not_allowed(tmp_path):
+    lookalike = "a.b" + "@" + "my" + "example.com"
+
+    assert rules(check_commit.check_file(write(tmp_path, "a.py", lookalike), [])) == {"email"}
 
 
 def test_detects_phone(tmp_path):

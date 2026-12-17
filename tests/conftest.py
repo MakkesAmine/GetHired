@@ -56,7 +56,7 @@ def engine(postgres_url):
 def empty_engine(engine):
     """The same engine, with every table empty."""
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE questions, quiz_items, quizzes, matches, cvs, offers"))
+        connection.execute(text("TRUNCATE questions, quiz_items, quizzes, matches, cvs, offers, profiles, applications, application_events, rewrites, llm_usage, llm_usage_days, letters, resumes"))
     return engine
 
 
@@ -286,8 +286,14 @@ def make_client(empty_engine, verifier, clock):
 
     from api.app import create_app
     from api.db.analyses import Analyses
+    from api.db.applications import Applications
     from api.db.bank import PostgresQuestionBank
+    from api.db.letters import Letters
+    from api.db.profiles import Profiles
     from api.db.quizzes import Quizzes
+    from api.db.resumes import Resumes
+    from api.db.rewrites import Rewrites
+    from api.db.usage import Usage
     from api.limits import RateLimiter, rules_from
     from api.purger import Purger
     from api.quiz_worker import QuizPreparer
@@ -297,7 +303,7 @@ def make_client(empty_engine, verifier, clock):
     from core.quiz.generate import Generator
 
     def make(finder=None, parallel=2, timeout=5.0, wait=0.2, match_model=None, bank=False,
-             write_error=None, redis_url=None, **settings):
+             write_error=None, redis_url=None, writer=None, **settings):
         values = {"auth_secret": TEST_SECRET, "auth_issuer": TEST_ISSUER, "auth_audience": TEST_AUDIENCE}
         configured = Settings(_env_file=None, **values, **settings)
         seconds = lambda: clock().timestamp()
@@ -323,11 +329,18 @@ def make_client(empty_engine, verifier, clock):
             engine=empty_engine,
             quizzes=quizzes,
             bank=questions,
+            profiles=Profiles(empty_engine),
+            applications=Applications(empty_engine),
+            rewrites=Rewrites(empty_engine),
+            usage=Usage(empty_engine),
+            letters=Letters(empty_engine),
+            resumes=Resumes(empty_engine),
+            writer=writer,
             preparer=QuizPreparer(quizzes, analyses, finder, embedder, catalog, generator,
                                   rng=random.Random(2), clock=clock),
             clock=clock,
             poll_seconds=0.05,
-            purger=Purger(analyses, 3600),
+            purger=Purger(analyses, 3600, usage=Usage(empty_engine), clock=clock),
             store=store,
             limiter=RateLimiter(store, rules_from(configured)),
         )

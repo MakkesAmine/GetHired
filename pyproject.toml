@@ -25,6 +25,7 @@ dependencies = [
     "uvicorn>=0.32",
     "pyjwt>=2.10",
     "redis>=5",
+    "typst>=0.15.2",
 ]
 
 [dependency-groups]

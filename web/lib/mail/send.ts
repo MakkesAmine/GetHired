@@ -19,6 +19,15 @@ export function mailConfigFromEnv(env: Record<string, string | undefined> = proc
   return { smtpUrl: env.SMTP_URL || undefined, from: env.MAIL_FROM || undefined, production: env.NODE_ENV === "production" };
 }
 
+/** Why a message was not sent, in words safe to log: the codes, never the server's sentence, which can
+ * quote the address of the person (Resend does). `EAUTH 535`: the key; `EENVELOPE 550`: the recipient. */
+export function failureOf(error: unknown): string {
+  if (!(error instanceof Error)) return "unknown error";
+  const { code, responseCode } = error as Error & { code?: unknown; responseCode?: unknown };
+  const parts = [typeof code === "string" ? code : error.name, typeof responseCode === "number" ? responseCode : ""];
+  return parts.filter(Boolean).join(" ");
+}
+
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 /** Sends one message. Without a server, in development the message is written in the console (so the

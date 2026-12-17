@@ -8,18 +8,23 @@ and tried again at the next turn.
 
 import logging
 import threading
+from datetime import UTC, datetime
 
 log = logging.getLogger("api")
 
 
 class Purger:
-    def __init__(self, analyses, interval_seconds: float = 3600):
+    def __init__(self, analyses, interval_seconds: float = 3600, usage=None,
+                 clock=lambda: datetime.now(UTC)):
         self.analyses, self.interval = analyses, interval_seconds
+        self.usage, self.clock = usage, clock  # the old counts of the model's calls
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
     def purge_once(self) -> int:
         removed = self.analyses.purge_expired()
+        if self.usage:
+            removed += self.usage.purge(self.clock().date())
         if removed:
             log.info("purged %d expired rows", removed)
         return removed

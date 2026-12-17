@@ -35,8 +35,21 @@ class Settings(BaseSettings):
     limit_offers: int = Field(30, ge=1)
     limit_matches: int = Field(60, ge=1)
     limit_quizzes: int = Field(6, ge=1)
+    limit_export: int = Field(10, ge=1)
+    limit_rewrites: int = Field(10, ge=1)
+    limit_writing: int = Field(20, ge=1)  # letters, imports, adaptations asked in an hour
+    limit_documents: int = Field(60, ge=1)  # PDF and Word files made in an hour
+    limit_score: int = Field(600, ge=1)  # the live note of a CV being written
     limit_address_factor: int = Field(3, ge=1)
     quiz_questions_per_level: int = Field(3, ge=1)
+
+    # The writing model's free quota counts calls per day: how many rewrites a person may ask for,
+    # and how many calls the whole service makes (what is left of the quota goes to the quiz).
+    writing_rewrites_per_person: int = Field(3, ge=0)
+    writing_letters_per_person: int = Field(3, ge=0)
+    writing_imports_per_person: int = Field(3, ge=0)
+    writing_adaptations_per_person: int = Field(2, ge=0)
+    writing_requests_per_day: int = Field(60, ge=0)
 
     # Who may call: tokens signed by the interface with this secret. No default: a server that
     # starts without one refuses to start (see api/app.py).

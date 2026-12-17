@@ -211,3 +211,16 @@ def test_the_judge_never_receives_personal_data():
 )
 def test_gerunds_and_action_nouns_count_as_actions(line):
     assert points(score(f"Experience\nAnalyst 2022 - 2024\n{line}"), "action_verbs") == 10
+
+
+@pytest.mark.parametrize("verb", ["Nettoyé", "Évalué", "Surveillé", "Effectué", "Fine-tuned", "Tracked", "Modelled"])
+def test_common_verbs_of_technical_cvs_open_an_action(verb):
+    from core.cv_score import starts_with_action
+
+    assert starts_with_action(f"{verb} les données du service")
+
+
+def test_no_advice_about_proving_skills_when_none_are_listed():
+    report = score_cv(Document("EXPERIENCE\n• Built a tool with Python for the team", 1, [], scanned=False), fake_find)
+
+    assert not any("0 sur 0" in line or "0 of 0" in line for line in report.advice("fr") + report.advice("en"))

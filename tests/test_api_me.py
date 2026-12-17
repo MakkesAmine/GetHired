@@ -34,6 +34,7 @@ def test_nothing_is_kept_for_someone_who_has_sent_nothing(client, auth):
     assert reply.status_code == 200
     assert reply.json() == {"id": "newcomer", "kind": "user",
                             "data": {"cvs": 0, "offers": 0, "matches": 0, "quizzes": 0},
+                            "durable": {"applications": 0, "profiles": 0, "letters": 0, "resumes": 0},
                             "expiresAt": None}
 
 

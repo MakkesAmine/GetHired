@@ -102,6 +102,13 @@ class Quizzes:
             row = connection.execute(query).mappings().first()
         return StoredQuiz(**row) if row else None
 
+    def of_owner(self, owner_id: str) -> list[StoredQuiz]:
+        query = (select(*_columns(QUIZ, StoredQuiz))
+                 .where(QUIZ.c.owner_id == owner_id, QUIZ.c.expires_at > func.now())
+                 .order_by(QUIZ.c.created_at, QUIZ.c.id))
+        with self.engine.connect() as connection:
+            return [StoredQuiz(**row) for row in connection.execute(query).mappings()]
+
     def get_any(self, quiz_id: uuid.UUID) -> StoredQuiz | None:
         """For the server's own worker, which has no owner to speak for."""
         query = select(*_columns(QUIZ, StoredQuiz)).where(QUIZ.c.id == quiz_id)

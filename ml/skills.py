@@ -79,42 +79,10 @@ WORD = re.compile(r"\w+['’](?=\w)|\w+|[^\w\s]")  # one word or one punctuation
 def split_words(text: str) -> list[str]:
     """Words and punctuation, as in the annotated data; "d'Excel" gives "d'" and "Excel".
 
-    Web codes left in offers ("&amp;") become characters again. Square brackets become round ones:
-    they are kept for marking skills by hand.
+    Web codes left in offers ("&amp;") become characters again. Square brackets become round ones.
     """
     text = html.unescape(text).replace("[", "(").replace("]", ")")
     return WORD.findall(text)
-
-
-def write_brackets(tokens: Sequence[str], spans: Iterable[Span]) -> str:
-    """The sentence with each skill between brackets, easy to correct in a text editor."""
-    words = list(tokens)
-    for start, end in spans:
-        words[start] = "[" + words[start]
-        words[end - 1] += "]"
-    return " ".join(words)
-
-
-def read_brackets(line: str) -> tuple[list[str], list[Span]]:
-    """The reverse of write_brackets, tolerant of spaces typed inside the brackets."""
-    tokens: list[str] = []
-    spans: list[Span] = []
-    start = None
-    for piece in line.replace("[", " [ ").replace("]", " ] ").split():
-        if piece == "[":
-            if start is not None:
-                raise ValueError(f"a bracket opens inside another: {line}")
-            start = len(tokens)
-        elif piece == "]":
-            if start is None or start == len(tokens):
-                raise ValueError(f"a bracket closes without a skill before it: {line}")
-            spans.append((start, len(tokens)))
-            start = None
-        else:
-            tokens.append(piece)
-    if start is not None:
-        raise ValueError(f"a bracket is never closed: {line}")
-    return tokens, spans
 
 
 def merge_spans(*layers: Iterable[Span]) -> list[Span]:

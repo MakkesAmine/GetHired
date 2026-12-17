@@ -46,10 +46,11 @@ describe.skipIf(!URL_FOR_TESTS)("Better Auth, set up for GetHired", () => {
   });
 
   /** A call to Better Auth, as the browser makes it (same origin, JSON, cookies, an address of its own). */
-  async function call(path: string, init: { method?: string; body?: unknown; cookie?: string; ip?: string } = {}) {
+  async function call(path: string, init: { method?: string; body?: unknown; cookie?: string; ip?: string; referer?: string } = {}) {
     const headers: Record<string, string> = { origin: BASE, "x-forwarded-for": init.ip ?? `198.51.100.${++counter}` };
     if (init.body !== undefined) headers["content-type"] = "application/json";
     if (init.cookie) headers.cookie = init.cookie;
+    if (init.referer) headers.referer = init.referer;
     const response = await auth.handler(
       new Request(`${BASE}${path}`, {
         method: init.method ?? (init.body === undefined ? "GET" : "POST"),
@@ -142,6 +143,22 @@ describe.skipIf(!URL_FOR_TESTS)("Better Auth, set up for GetHired", () => {
 
       expect(again.status).toBe(fresh.status);
       expect(Object.keys(await again.json()).sort()).toEqual(Object.keys(await fresh.json()).sort());
+    });
+
+    it("tells the owner of the address, in the language of the page, that the account already exists", async () => {
+      await verified();
+      mailbox.length = 0;
+
+      await call("/api/auth/sign-up/email", {
+        body: { email: "camille@example.com", password: PASSWORD, name: "x", callbackURL: "/en/verified" },
+        referer: `${BASE}/en/signup`,
+      });
+      await Promise.all(pending);
+
+      expect(mailbox).toHaveLength(1);
+      expect(mailbox[0]!.to).toBe("camille@example.com");
+      expect(mailbox[0]!.subject).toBe("You already have a GetHired account");
+      expect(mailbox[0]!.text).toContain(`${BASE}/en/signin`);
     });
   });
 

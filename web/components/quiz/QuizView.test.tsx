@@ -88,6 +88,14 @@ describe("the quiz", () => {
     expect(screen.getByRole("button", { name: fr.quiz.start })).toBeEnabled();
   });
 
+  it("shows the skills once they are chosen, after the page was shown", async () => {
+    await open(fakeApi({ getQuiz: vi.fn(async () => state({ status: "preparing", skills: [], preparedCount: 0, plannedCount: null })) }));
+
+    await act(async () => push!({ status: "preparing", planned: 6, prepared: 0, quotaReached: false, failure: null, skills: ["SQL"] }));
+
+    expect(screen.getByText("SQL")).toBeInTheDocument();
+  });
+
   it("asks a question, sends the choice made, then asks the next one", async () => {
     const api = fakeApi({ nextQuestion: vi.fn().mockResolvedValueOnce(asked(1)).mockResolvedValueOnce(asked(2)) });
     await open(api);

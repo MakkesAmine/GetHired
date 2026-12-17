@@ -14,6 +14,8 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { format } from "@/lib/i18n/format";
 import { forgetWork } from "@/lib/storage";
 
+import { ProfileForm } from "./ProfileForm";
+
 /** The account: who is signed in, what is kept and until when, and the two ways out: erase the analyses
  * (the account stays), or delete the account (the analyses first, then the account itself). */
 export function AccountView({ lang, dict, auth, errors }: { lang: Locale; dict: Dictionary["account"]; auth: Dictionary["auth"]; errors: Dictionary["errors"] }) {
@@ -70,6 +72,20 @@ export function AccountView({ lang, dict, auth, errors }: { lang: Locale; dict: 
   const total = counts ? counts.cvs + counts.offers + counts.matches : 0;
   const until = me?.expiresAt ? new Intl.DateTimeFormat(lang, { dateStyle: "long", timeStyle: "short" }).format(new Date(me.expiresAt)) : null;
 
+  async function download() {
+    setProblem(null);
+    try {
+      const blob = await api.exportData();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "gethired-data.json";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (error) {
+      setProblem(describeError(error, errors));
+    }
+  }
+
   async function signOut() {
     await authClient.signOut();
     forgetWork();
@@ -94,7 +110,7 @@ export function AccountView({ lang, dict, auth, errors }: { lang: Locale; dict: 
     setBusy(true);
     setProblem(null);
     try {
-      await api.eraseMyData(); // first what is kept, then the account: nothing is left behind
+      await api.eraseEverything(); // first all that is kept, then the account: nothing is left behind
       const { error } = await authClient.deleteUser({ password });
       if (error) throw new Error("refused");
       forgetWork();
@@ -112,11 +128,21 @@ export function AccountView({ lang, dict, auth, errors }: { lang: Locale; dict: 
       <div style={{ maxWidth: 760, margin: "0 auto", display: "grid", gap: 24 }}>
         <div className="card panel" data-spot>
           <h1 style={{ fontSize: "2.8rem" }}>{dict.title}</h1>
-          <p className="sub">{format(dict.signedInAs, { email: user?.email ?? "" })}</p>
-          <button className="btn ghost" type="button" onClick={signOut}>
-            {dict.signOut}
-          </button>
+          <div className="identity">
+            <span className="avatar" aria-hidden="true">
+              {(user?.email ?? "?").charAt(0).toUpperCase()}
+            </span>
+            <p>
+              <span>{dict.signedInAs}</span>
+              <strong>{user?.email}</strong>
+            </p>
+            <button className="btn ghost" type="button" onClick={signOut}>
+              {dict.signOut}
+            </button>
+          </div>
         </div>
+
+        <ProfileForm dict={dict} errors={errors} />
 
         <div className="card panel" data-spot>
           <h2>{dict.keptTitle}</h2>
@@ -124,6 +150,8 @@ export function AccountView({ lang, dict, auth, errors }: { lang: Locale; dict: 
             <p className="sub" aria-live="polite">
               {total === 0 ? dict.keptNone : format(dict.keptCounts, { cvs: counts.cvs, offers: counts.offers, matches: counts.matches })}
               {until && total > 0 ? ` ${format(dict.keptUntil, { date: until })}` : ""}
+              <br />
+              {format(dict.keptApplications, { applications: me!.durable.applications, resumes: me!.durable.resumes, letters: me!.durable.letters })}
             </p>
           ) : (
             <p className="sub">…</p>
@@ -133,6 +161,14 @@ export function AccountView({ lang, dict, auth, errors }: { lang: Locale; dict: 
               {problem}
             </p>
           ) : null}
+        </div>
+
+        <div className="card panel" data-spot>
+          <h2>{dict.exportTitle}</h2>
+          <p className="sub">{dict.exportText}</p>
+          <button className="btn ghost" type="button" onClick={() => void download()}>
+            {dict.exportButton}
+          </button>
         </div>
 
         <div className="card panel" data-spot>

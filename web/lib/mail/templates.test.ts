@@ -24,6 +24,15 @@ describe("localeFromUrl: the language of the page where the person was", () => {
 });
 
 describe("composeMail", () => {
+  it("says that an account already exists, without speaking of a link that expires", () => {
+    const fr = composeMail("exists", "fr", "https://gethired.example/fr/signin");
+
+    expect(fr.subject).toBe("Vous avez déjà un compte GetHired");
+    expect(fr.text).toContain("https://gethired.example/fr/signin");
+    expect(fr.text).not.toContain("une heure");
+    expect(fr.html).not.toContain("une heure");
+  });
+
   it("writes the verification message in each language, with the link in both the text and the page", () => {
     const fr = composeMail("verify", "fr", LINK);
     const en = composeMail("verify", "en", LINK);

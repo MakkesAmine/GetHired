@@ -19,6 +19,7 @@ export interface Progress {
   prepared: number;
   quotaReached: boolean;
   failure: QuizState["failure"];
+  skills?: string[]; // chosen after the quiz is created
 }
 
 /** Follows the preparation of a quiz; returns what stops following. */
@@ -168,6 +169,7 @@ export function QuizView({ lang, id, dict, errors, client = browserApi, follow =
         current && {
           ...current,
           status: progress.status,
+          skills: progress.skills ?? current.skills,
           plannedCount: progress.planned,
           preparedCount: progress.prepared,
           quotaReached: progress.quotaReached,

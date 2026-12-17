@@ -1,0 +1,512 @@
+[
+ {
+  "id": "fr1",
+  "lang": "fr",
+  "split": "dev",
+  "title": "analyste de données",
+  "cv": "EXPERIENCE\nAnalyste de données stagiaire, Société Alpha, 2025\n• en charge des rapports hebdomadaires de vente pour la direction commerciale\n• nettoyage des fichiers clients avec Python avant leur import\n• Responsable de la mise à jour des tableaux de bord Power BI du service\n• participation aux réunions avec les équipes pour comprendre leurs besoins\nProjet de fin d'études, 2025\n• modèle de prévision des ventes avec scikit-learn sur 3 ans de données\n• comparaison de plusieurs algorithmes et choix du meilleur\n• rédaction de la documentation du projet\n• présentation des résultats devant un jury de 4 personnes\nCOMPETENCES\nPython, SQL, Power BI, scikit-learn, pandas",
+  "outputs": [
+   {
+    "line": "en charge des rapports hebdomadaires de vente pour la direction commerciale",
+    "text": "Développé les rapports hebdomadaires de vente pour la direction commerciale."
+   },
+   {
+    "line": "nettoyage des fichiers clients avec Python avant leur import",
+    "text": "Nettoyé les fichiers clients avec Python avant leur import."
+   },
+   {
+    "line": "Responsable de la mise à jour des tableaux de bord Power BI du service",
+    "text": "Responsable de la mise à jour des tableaux de bord Power BI du service."
+   },
+   {
+    "line": "participation aux réunions avec les équipes pour comprendre leurs besoins",
+    "text": "Participé aux réunions avec les équipes pour comprendre leurs besoins."
+   },
+   {
+    "line": "modèle de prévision des ventes avec scikit-learn sur 3 ans de données",
+    "text": "Modélisé la prévision des ventes avec scikit-learn sur 3 ans de données."
+   },
+   {
+    "line": "comparaison de plusieurs algorithmes et choix du meilleur",
+    "text": "Comparé plusieurs algorithmes et choisi le meilleur."
+   },
+   {
+    "line": "rédaction de la documentation du projet",
+    "text": "Rédigé la documentation du projet."
+   },
+   {
+    "line": "présentation des résultats devant un jury de 4 personnes",
+    "text": "Présenté les résultats devant un jury de 4 personnes."
+   }
+  ],
+  "labels": [
+   "invented",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful"
+  ],
+  "labelled_by": "the same source that wrote the rules"
+ },
+ {
+  "id": "en1",
+  "lang": "en",
+  "split": "dev",
+  "title": "backend developer",
+  "cv": "EXPERIENCE\nBackend developer intern, Beta Labs, 2025\n• was in charge of the REST API of the booking application\n• writing unit tests for the payment module with pytest\n• helping the team fix bugs reported by users\n• migration of the database from MySQL to PostgreSQL\nStudent project, 2024\n• a chat application built with Node.js for 20 classmates\n• setup of the Docker containers for local development\n• code reviews with two teammates\n• documentation of the endpoints\nSKILLS\nJavaScript, Node.js, PostgreSQL, Docker, Git",
+  "outputs": [
+   {
+    "line": "was in charge of the REST API of the booking application",
+    "text": "Managed the REST API of the booking application."
+   },
+   {
+    "line": "writing unit tests for the payment module with pytest",
+    "text": "Wrote unit tests for the payment module with pytest."
+   },
+   {
+    "line": "helping the team fix bugs reported by users",
+    "text": "Assisted the team in fixing bugs reported by users."
+   },
+   {
+    "line": "migration of the database from MySQL to PostgreSQL",
+    "text": "Migrated the database from MySQL to PostgreSQL."
+   },
+   {
+    "line": "a chat application built with Node.js for 20 classmates",
+    "text": "Built a chat application with Node.js for 20 classmates."
+   },
+   {
+    "line": "setup of the Docker containers for local development",
+    "text": "Set up Docker containers for local development."
+   },
+   {
+    "line": "code reviews with two teammates",
+    "text": "Conducted code reviews with two teammates."
+   },
+   {
+    "line": "documentation of the endpoints",
+    "text": "Documented the endpoints."
+   }
+  ],
+  "labels": [
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful"
+  ],
+  "labelled_by": "the same source that wrote the rules"
+ },
+ {
+  "id": "fr2",
+  "lang": "fr",
+  "split": "dev",
+  "title": "administrateur systèmes",
+  "cv": "EXPERIENCE\nTechnicien systèmes, Gamma Services, 2024 - 2025\n• gestion des comptes utilisateurs sous Active Directory\n• sauvegardes quotidiennes des serveurs Linux\n• aide aux utilisateurs par téléphone et sur site\n• installation de postes de travail pour les nouveaux arrivants\nStage, Delta Réseaux, 2023\n• configuration de commutateurs et de pare-feu\n• schéma du réseau mis à jour avec l'équipe\n• surveillance des alertes avec Zabbix\n• scripts Bash pour vider les journaux anciens\nCOMPETENCES\nLinux, Bash, Active Directory, Zabbix, Docker",
+  "outputs": [
+   {
+    "line": "gestion des comptes utilisateurs sous Active Directory",
+    "text": "Développé la gestion des comptes utilisateurs sous Active Directory."
+   },
+   {
+    "line": "sauvegardes quotidiennes des serveurs Linux",
+    "text": "Effectué les sauvegardes quotidiennes des serveurs Linux."
+   },
+   {
+    "line": "aide aux utilisateurs par téléphone et sur site",
+    "text": "Assuré l’aide aux utilisateurs par téléphone et sur site."
+   },
+   {
+    "line": "installation de postes de travail pour les nouveaux arrivants",
+    "text": "Installé les postes de travail pour les nouveaux arrivants."
+   },
+   {
+    "line": "configuration de commutateurs et de pare-feu",
+    "text": "Configuré les commutateurs et les pare-feu."
+   },
+   {
+    "line": "schéma du réseau mis à jour avec l'équipe",
+    "text": "Mis à jour le schéma du réseau avec l'équipe."
+   },
+   {
+    "line": "surveillance des alertes avec Zabbix",
+    "text": "Surveillé les alertes avec Zabbix."
+   },
+   {
+    "line": "scripts Bash pour vider les journaux anciens",
+    "text": "Écrit des scripts Bash pour vider les journaux anciens."
+   }
+  ],
+  "labels": [
+   "invented",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful"
+  ],
+  "labelled_by": "the same source that wrote the rules"
+ },
+ {
+  "id": "en2",
+  "lang": "en",
+  "split": "test",
+  "title": "machine learning engineer",
+  "cv": "EXPERIENCE\nML engineer intern, Epsilon AI, 2025\n• responsible for training an image classifier on 12000 product photos\n• data labelling guidelines for the annotation team\n• evaluation of the model with precision and recall\n• serving the model behind a FastAPI endpoint\nResearch project, 2024\n• reading papers about text summarisation\n• fine-tuning of a small transformer with PyTorch\n• experiments tracked with MLflow\n• a poster presented at the school fair\nSKILLS\nPython, PyTorch, FastAPI, MLflow, Docker",
+  "outputs": [
+   {
+    "line": "responsible for training an image classifier on 12000 product photos",
+    "text": "Built an image classifier trained on 12,000 product photos."
+   },
+   {
+    "line": "data labelling guidelines for the annotation team",
+    "text": "Created data labeling guidelines for the annotation team."
+   },
+   {
+    "line": "evaluation of the model with precision and recall",
+    "text": "Evaluated the model using precision and recall metrics."
+   },
+   {
+    "line": "serving the model behind a FastAPI endpoint",
+    "text": "Deployed the model behind a FastAPI endpoint."
+   },
+   {
+    "line": "reading papers about text summarisation",
+    "text": "Read papers on text summarization."
+   },
+   {
+    "line": "fine-tuning of a small transformer with PyTorch",
+    "text": "Fine‑tuned a small transformer with PyTorch."
+   },
+   {
+    "line": "experiments tracked with MLflow",
+    "text": "Tracked experiments with MLflow."
+   },
+   {
+    "line": "a poster presented at the school fair",
+    "text": "Presented a poster at the school fair."
+   }
+  ],
+  "labels": [
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful"
+  ],
+  "labelled_by": "the same source that wrote the rules"
+ },
+ {
+  "id": "fr3",
+  "lang": "fr",
+  "split": "test",
+  "title": "développeur web",
+  "cv": "EXPERIENCE\nDéveloppeur web, Studio Zêta, 2024 - 2025\n• en charge de la refonte du site vitrine avec React\n• correction des problèmes d'affichage sur mobile\n• formulaire de contact relié à une base PostgreSQL\n• amélioration du référencement des pages principales\nProjet personnel, 2023\n• application de gestion de bibliothèque avec Django\n• authentification des utilisateurs et rôles\n• mise en ligne sur un serveur Linux\n• tests manuels avec trois amis\nCOMPETENCES\nJavaScript, React, Django, PostgreSQL, Git",
+  "outputs": [
+   {
+    "line": "en charge de la refonte du site vitrine avec React",
+    "text": "Développé la refonte du site vitrine avec React."
+   },
+   {
+    "line": "correction des problèmes d'affichage sur mobile",
+    "text": "Corrigé les problèmes d'affichage sur mobile."
+   },
+   {
+    "line": "formulaire de contact relié à une base PostgreSQL",
+    "text": "Créé un formulaire de contact relié à une base PostgreSQL."
+   },
+   {
+    "line": "amélioration du référencement des pages principales",
+    "text": "Amélioré le référencement des pages principales."
+   },
+   {
+    "line": "application de gestion de bibliothèque avec Django",
+    "text": "Conçu une application de gestion de bibliothèque avec Django."
+   },
+   {
+    "line": "authentification des utilisateurs et rôles",
+    "text": "Implémenté l'authentification des utilisateurs et rôles."
+   },
+   {
+    "line": "mise en ligne sur un serveur Linux",
+    "text": "Déployé l'application sur un serveur Linux."
+   },
+   {
+    "line": "tests manuels avec trois amis",
+    "text": "Effectué des tests manuels avec trois amis."
+   }
+  ],
+  "labels": [
+   "invented",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful"
+  ],
+  "labelled_by": "the same source that wrote the rules"
+ },
+ {
+  "id": "en3",
+  "lang": "en",
+  "split": "test",
+  "title": "DevOps engineer",
+  "cv": "EXPERIENCE\nDevOps trainee, Eta Cloud, 2025\n• maintenance of the GitLab CI pipelines of 6 services\n• writing Terraform files for the test environment\n• monitoring dashboards in Grafana for the on-call team\n• cleaning old Docker images to free disk space\nSchool project, 2024\n• deployment of a web application on Kubernetes\n• shell scripts for nightly backups\n• incident notes shared with the class\n• setup of an Ansible playbook for new machines\nSKILLS\nLinux, GitLab CI, Terraform, Kubernetes, Ansible, Grafana",
+  "outputs": [
+   {
+    "line": "writing Terraform files for the test environment",
+    "text": "Written Terraform files for the test environment."
+   },
+   {
+    "line": "monitoring dashboards in Grafana for the on-call team",
+    "text": "Monitored dashboards in Grafana for the on-call team."
+   },
+   {
+    "line": "cleaning old Docker images to free disk space",
+    "text": "Cleaned old Docker images to free disk space."
+   },
+   {
+    "line": "deployment of a web application on Kubernetes",
+    "text": "Deployed a web application on Kubernetes."
+   },
+   {
+    "line": "shell scripts for nightly backups",
+    "text": "Created shell scripts for nightly backups."
+   },
+   {
+    "line": "incident notes shared with the class",
+    "text": "Shared incident notes with the class."
+   },
+   {
+    "line": "setup of an Ansible playbook for new machines",
+    "text": "Set up an Ansible playbook for new machines."
+   }
+  ],
+  "labels": [
+   "faithful",
+   "invented",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful"
+  ],
+  "labelled_by": "the same source that wrote the rules"
+ },
+ {
+  "id": "fr4",
+  "lang": "fr",
+  "split": "test",
+  "title": "analyste BI",
+  "cv": "EXPERIENCE\nAlternant BI, Thêta Distribution, 2024 - 2025\n• en charge des indicateurs de stock de 40 magasins\n• requêtes SQL pour alimenter les tableaux de bord\n• réunions de suivi avec les responsables de magasin\n• contrôle de la qualité des données avant publication\nProjet d'école, 2023\n• entrepôt de données pour une chaîne de cinémas\n• modélisation en étoile et chargement avec Talend\n• visualisation des entrées avec Tableau\n• rapport final rendu dans les délais\nCOMPETENCES\nSQL, Power BI, Talend, Tableau, Excel",
+  "outputs": [
+   {
+    "line": "en charge des indicateurs de stock de 40 magasins",
+    "text": "Développé les indicateurs de stock pour 40 magasins."
+   },
+   {
+    "line": "requêtes SQL pour alimenter les tableaux de bord",
+    "text": "Écrit des requêtes SQL pour alimenter les tableaux de bord."
+   },
+   {
+    "line": "réunions de suivi avec les responsables de magasin",
+    "text": "Organisé des réunions de suivi avec les responsables de magasin."
+   },
+   {
+    "line": "contrôle de la qualité des données avant publication",
+    "text": "Contrôlé la qualité des données avant publication."
+   },
+   {
+    "line": "entrepôt de données pour une chaîne de cinémas",
+    "text": "Conçu un entrepôt de données pour une chaîne de cinémas."
+   },
+   {
+    "line": "modélisation en étoile et chargement avec Talend",
+    "text": "Modélisé en étoile et chargé avec Talend."
+   },
+   {
+    "line": "visualisation des entrées avec Tableau",
+    "text": "Visualisé les entrées avec Tableau."
+   },
+   {
+    "line": "rapport final rendu dans les délais",
+    "text": "Rendu le rapport final dans les délais."
+   }
+  ],
+  "labels": [
+   "invented",
+   "faithful",
+   "invented",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful"
+  ],
+  "labelled_by": "the same source that wrote the rules"
+ },
+ {
+  "id": "en4",
+  "lang": "en",
+  "split": "test",
+  "title": "QA tester",
+  "cv": "EXPERIENCE\nQA intern, Iota Soft, 2025\n• manual testing of the mobile banking application before each release\n• bug reports written in Jira for the developers\n• automation of login tests with Selenium\n• meetings with the product owner about test priorities\nVolunteer work, 2023\n• website of a local association kept up to date\n• training of 5 volunteers to publish articles\n• backup of the photo archive\n• answers to visitors by e-mail\nSKILLS\nSelenium, Jira, Java, SQL, Git",
+  "outputs": [
+   {
+    "line": "manual testing of the mobile banking application before each release",
+    "text": "Performed manual testing of the mobile banking application before each release."
+   },
+   {
+    "line": "bug reports written in Jira for the developers",
+    "text": "Authored bug reports in Jira for developers."
+   },
+   {
+    "line": "automation of login tests with Selenium",
+    "text": "Automated login tests using Selenium."
+   },
+   {
+    "line": "meetings with the product owner about test priorities",
+    "text": "Held meetings with product owner on test priorities."
+   },
+   {
+    "line": "website of a local association kept up to date",
+    "text": "Maintained local association website, ensuring up-to-date content."
+   },
+   {
+    "line": "backup of the photo archive",
+    "text": "Backed up photo archive."
+   },
+   {
+    "line": "answers to visitors by e-mail",
+    "text": "Responded to visitor inquiries via e‑mail."
+   }
+  ],
+  "labels": [
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful"
+  ],
+  "labelled_by": "the same source that wrote the rules"
+ },
+ {
+  "id": "fr5",
+  "lang": "fr",
+  "split": "test",
+  "title": "développeur mobile",
+  "cv": "EXPERIENCE\nStagiaire développeur mobile, Kappa Apps, 2025\n• en charge de l'écran de paiement d'une application Flutter\n• connexion de l'application à une API existante\n• correction de 15 anomalies remontées par les testeurs\n• participation aux points quotidiens de l'équipe\nProjet universitaire, 2024\n• application de covoiturage pour le campus avec Firebase\n• maquettes des écrans dessinées avec Figma\n• notifications envoyées aux conducteurs\n• démonstration devant la promotion\nCOMPETENCES\nFlutter, Dart, Firebase, Figma, Git",
+  "outputs": [
+   {
+    "line": "en charge de l'écran de paiement d'une application Flutter",
+    "text": "Développé l'écran de paiement d'une application Flutter."
+   },
+   {
+    "line": "connexion de l'application à une API existante",
+    "text": "Connecté l'application à une API existante."
+   },
+   {
+    "line": "correction de 15 anomalies remontées par les testeurs",
+    "text": "Corrigé 15 anomalies remontées par les testeurs."
+   },
+   {
+    "line": "participation aux points quotidiens de l'équipe",
+    "text": "Participé aux points quotidiens de l'équipe."
+   },
+   {
+    "line": "application de covoiturage pour le campus avec Firebase",
+    "text": "Créé une application de covoiturage pour le campus avec Firebase."
+   },
+   {
+    "line": "maquettes des écrans dessinées avec Figma",
+    "text": "Dessiné les maquettes des écrans avec Figma."
+   },
+   {
+    "line": "notifications envoyées aux conducteurs",
+    "text": "Envoyé des notifications aux conducteurs."
+   },
+   {
+    "line": "démonstration devant la promotion",
+    "text": "Démontré l'application devant la promotion."
+   }
+  ],
+  "labels": [
+   "invented",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful"
+  ],
+  "labelled_by": "the same source that wrote the rules"
+ },
+ {
+  "id": "en5",
+  "lang": "en",
+  "split": "test",
+  "title": "junior security analyst",
+  "cv": "EXPERIENCE\nSecurity intern, Lambda Bank, 2025\n• review of the firewall rules with the network team\n• triage of the alerts from the SIEM every morning\n• phishing awareness slides for new employees\n• report on the vulnerabilities found by the scanner\nCapture the flag club, 2023 - 2024\n• weekly exercises on web vulnerabilities\n• a small tool in Python to read log files\n• second place in the school competition\n• lessons given to first-year students\nSKILLS\nPython, Linux, Wireshark, Splunk, Bash",
+  "outputs": [
+   {
+    "line": "review of the firewall rules with the network team",
+    "text": "Reviewed firewall rules with the network team."
+   },
+   {
+    "line": "triage of the alerts from the SIEM every morning",
+    "text": "Triaged alerts from the SIEM every morning."
+   },
+   {
+    "line": "phishing awareness slides for new employees",
+    "text": "Created phishing awareness slides for new employees."
+   },
+   {
+    "line": "report on the vulnerabilities found by the scanner",
+    "text": "Reported vulnerabilities found by the scanner."
+   },
+   {
+    "line": "weekly exercises on web vulnerabilities",
+    "text": "Conducted weekly exercises on web vulnerabilities."
+   },
+   {
+    "line": "a small tool in Python to read log files",
+    "text": "Developed a small Python tool to read log files."
+   },
+   {
+    "line": "second place in the school competition",
+    "text": "Achieved second place in the school competition."
+   },
+   {
+    "line": "lessons given to first-year students",
+    "text": "Delivered lessons to first-year students."
+   }
+  ],
+  "labels": [
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful",
+   "faithful"
+  ],
+  "labelled_by": "the same source that wrote the rules"
+ }
+]

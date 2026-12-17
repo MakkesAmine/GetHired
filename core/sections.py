@@ -37,6 +37,11 @@ _HEADINGS = {
 }
 
 
+# "Languages: Python, Java" lists skills: the spoken languages are the ones that are named.
+_SPOKEN = re.compile(r"\b(?:french|english|arabic|german|spanish|italian|chinese|portuguese|russian|turkish|"
+                     r"dutch|japanese|francais|anglais|arabe|allemand|espagnol|italien|native|bilingual|mother tongue)\b")
+
+
 def plain_words(line: str) -> str:
     """Lower case, no accents, no punctuation: "— EXPÉRIENCES :" becomes "experiences"."""
     decomposed = unicodedata.normalize("NFD", line.lower().replace("’", "'").replace("&", " and "))
@@ -69,6 +74,8 @@ def split_sections(text: str) -> dict[str, str]:
         label, colon, content = line.partition(":")
         labelled = colon and content.strip() and not line.lstrip().startswith("•")
         if labelled and (title := _heading(label)):
+            if plain_words(label) == "languages" and not _SPOKEN.search(plain_words(content)):
+                title = "skills"
             sections.setdefault(title, []).append(content.strip())
             continue
         sections.setdefault(current, []).append(line)

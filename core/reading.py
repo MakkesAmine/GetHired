@@ -26,6 +26,9 @@ from core.cleaning import clean_text
 MAX_BYTES = 5_000_000
 MAX_PAGES = 10
 MAX_UNPACKED_BYTES = 50_000_000
+MAX_XML_BYTES = 8_000_000  # a CV's text part is far below 1 MB; parsing more costs memory
+MAX_TEXT_CHARACTERS = 60_000  # ten full pages of text
+MAX_WORD_CHARACTERS = 200  # no real word, address or link is longer
 MIN_FONT_SIZE = 4.0
 MIN_READABLE_CHARACTERS = 50  # below this, a PDF is a picture of a CV
 # Two letters further apart than this share of the font size belong to two words. A fixed
@@ -86,6 +89,17 @@ def read_document(path) -> Document:
     raise UnreadableDocument("unknown_format")
 
 
+_LONG_WORD = re.compile(rf"\S{{{MAX_WORD_CHARACTERS}}}(?=\S)")
+
+
+def _bounded(text: str) -> str:
+    """Longer than any CV is refused; a "word" longer than any word is cut, so that no pattern
+    that reads it can take minutes."""
+    if len(text) > MAX_TEXT_CHARACTERS:
+        raise UnreadableDocument("too_long")
+    return _LONG_WORD.sub(lambda match: match[0] + " ", text)
+
+
 def _report(hidden: dict[str, str]) -> list[HiddenText]:
     cleaned = ((reason, clean_text(text)) for reason, text in hidden.items())
     return [
@@ -111,13 +125,15 @@ def _read_pdf(path: Path) -> Document:
             for page in pdf.pages:
                 text, concealed = _read_page(page)
                 texts.append(text)
+                if sum(map(len, texts)) > MAX_TEXT_CHARACTERS:
+                    raise UnreadableDocument("too_long")
                 for reason, words in concealed.items():
                     hidden[reason] = f"{hidden.get(reason, '')}\n{words}"
     except UnreadableDocument:
         raise
     except Exception as error:  # the PDF parser raises many unrelated types on damaged files
         raise UnreadableDocument("damaged") from error
-    text = clean_text("\n".join(texts))
+    text = _bounded(clean_text("\n".join(texts)))
     return Document(text, pages, _report(hidden), scanned=len(text) < MIN_READABLE_CHARACTERS)
 
 
@@ -178,7 +194,7 @@ def _layout_text(words: list[dict], width: float) -> str:
     lines = _group_lines(words)
     gap = _column_gap(lines, width)
     if gap is None:
-        return "\n".join(_join(line) for line in lines)
+        return "\n".join(_join(line) for line in _rejoin_bullets(lines))
     output, left, right = [], [], []
     for line in lines:
         if _crosses(line, gap):  # a heading over both columns ends the block above it
@@ -199,6 +215,28 @@ def _group_lines(words: list[dict]) -> list[list[dict]]:
         else:
             lines.append([word])
     return [sorted(line, key=lambda word: word["x0"]) for line in lines]
+
+
+BULLETS = ("•", "◦", "▪", "‣", "-", "–", "*")
+
+
+def _rejoin_bullets(lines: list[list[dict]]) -> list[list[dict]]:
+    """A bullet cut by the edge of the page goes on, indented under its text: it is one line."""
+    joined: list[list[dict]] = []
+    indent = None  # where the text of the bullet being read starts
+    for line in lines:
+        first = line[0]
+        if first["text"].startswith(BULLETS):
+            indent = line[1]["x0"] if first["text"] in BULLETS and len(line) > 1 else first["x0"] + 4
+            joined.append(list(line))
+            continue
+        close = joined and line[0]["top"] - joined[-1][-1]["bottom"] < 0.9 * (line[0]["bottom"] - line[0]["top"])
+        if indent is not None and close and first["x0"] >= indent - 1.5:
+            joined[-1] += line
+            continue
+        indent = None
+        joined.append(list(line))
+    return joined
 
 
 def _join(words: list[dict]) -> str:
@@ -252,6 +290,8 @@ def _read_docx(path: Path) -> Document:
         with zipfile.ZipFile(path) as archive:
             if sum(member.file_size for member in archive.infolist()) > MAX_UNPACKED_BYTES:
                 raise UnreadableDocument("too_large")
+            if sum(m.file_size for m in archive.infolist() if m.filename.endswith(".xml")) > MAX_XML_BYTES:
+                raise UnreadableDocument("too_long")
             if "word/document.xml" not in archive.namelist():
                 raise UnreadableDocument("unknown_format")
         word = WordDocument(str(path))
@@ -271,11 +311,13 @@ def _read_docx(path: Path) -> Document:
                 if any(parent.tag == FALLBACK_TAG for parent in element.iterancestors()):
                     continue  # Word stores each text box twice; this is the old-format copy
                 lines.append(_read_paragraph(Paragraph(element, container), hidden, coloured))
+                if len(lines) > MAX_TEXT_CHARACTERS:  # even empty lines cost time
+                    raise UnreadableDocument("too_long")
     except UnreadableDocument:
         raise
     except Exception as error:
         raise UnreadableDocument("damaged") from error
-    text = clean_text("\n".join(lines))
+    text = _bounded(clean_text("\n".join(lines)))
     return Document(text, None, _report(hidden), scanned=not text)
 
 

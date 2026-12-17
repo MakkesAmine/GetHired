@@ -8,5 +8,5 @@ export default async function CvPage({ params }: { params: Promise<{ lang: strin
   const { lang, id } = await params;
   if (!isLocale(lang)) notFound();
   const dict = getDictionary(lang);
-  return <CvView lang={lang} id={id} dict={dict.cv} home={dict.home} errors={dict.errors} />;
+  return <CvView lang={lang} id={id} dict={dict.cv} home={dict.home} errors={dict.errors} rewrite={dict.rewrite} resumes={dict.resumes} />;
 }

@@ -48,7 +48,14 @@ ACTION_WORDS = set(
     integre integration lance livre maintenance maintenu migre migration mis mise negocie
     negociation optimise optimisation organise organisation participe pilote planifie
     planification prepare preparation produit realise realisation redaction redige reduit
-    reduction resolu structure suivi supervise supervision teste traite vendu""".split()
+    reduction resolu structure suivi supervise supervision teste traite vendu
+
+    cleaned collected extracted modeled modelled evaluated visualised visualized predicted compared
+    set read fine tracked shared responded backed authored held triaged ran drafted published
+    scripted debugged upgraded secured contributed
+    nettoye collecte extrait modelise entraine evalue visualise configure surveille documente
+    presente predit compare ecrit affine effectue repondu sauvegarde dessine connecte corrige
+    envoye demontre aide lu""".split()
 )
 
 FRENCH_WORDS = set("le la les de des du et une pour avec dans sur aux est que qui".split())
@@ -103,8 +110,8 @@ def score_cv(document: Document, find_skills: Callable, judge: Callable | None =
     return CvReport(checks)
 
 
-def experience_items(sections: dict[str, str]) -> list[str]:
-    """The lines that describe work, in the experience and projects sections."""
+def merged_lines(sections: dict[str, str]) -> list[str]:
+    """The lines of the experience and projects sections, each cut line put back together."""
     lines: list[str] = []
     for line in f"{sections.get('experience', '')}\n{sections.get('projects', '')}".split("\n"):
         if not line:
@@ -113,9 +120,14 @@ def experience_items(sections: dict[str, str]) -> list[str]:
             lines[-1] += f" {line}"
         else:
             lines.append(line)
+    return lines
+
+
+def experience_items(sections: dict[str, str]) -> list[str]:
+    """The lines that describe work, in the experience and projects sections."""
     return [
         line.lstrip("•-*– ")
-        for line in lines
+        for line in merged_lines(sections)
         if line.startswith(BULLET_MARKS)
         or (len(line.split()) >= 6 and not DATE_RANGE.search(line))
     ]
@@ -158,7 +170,7 @@ def _structure(text: str, sections: dict[str, str]) -> list[Check]:
     ]
 
 
-def _starts_with_action(item: str) -> bool:
+def starts_with_action(item: str) -> bool:
     words = plain_words(item).split()
     if words[:1] == ["j'ai"]:
         words = words[1:]
@@ -169,14 +181,14 @@ def _starts_with_action(item: str) -> bool:
     return bool(forms & ACTION_WORDS)
 
 
-def _has_figure(item: str) -> bool:
+def has_figure(item: str) -> bool:
     """A number that is not a year."""
     return any(not YEAR.fullmatch(number) for number in re.findall(r"\d+(?:[.,]\d+)*", item))
 
 
 def _achievements(text: str, items: list[str], judge: Callable | None) -> list[Check]:
-    actions = sum(map(_starts_with_action, items))
-    results, enough = [_has_figure(item) for item in items], 0.4
+    actions = sum(map(starts_with_action, items))
+    results, enough = [has_figure(item) for item in items], 0.4
     if judge and items:
         masked = experience_items(split_sections(mask_personal_data(text)))
         answers = judge(masked[:MAX_JUDGED_LINES])

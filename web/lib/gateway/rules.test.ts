@@ -12,6 +12,18 @@ describe("resolveTarget: which API addresses the browser may reach", () => {
     [["quizzes", "abc", "items", "3", "report"], "POST", "/api/quizzes/abc/items/3/report"],
     [["me"], "GET", "/api/me"],
     [["me", "data"], "DELETE", "/api/me/data"],
+    [["me", "all"], "DELETE", "/api/me/all"],
+    [["me", "export"], "GET", "/api/me/export"],
+    [["profile"], "GET", "/api/profile"],
+    [["profile"], "PUT", "/api/profile"],
+    [["applications"], "GET", "/api/applications"],
+    [["applications"], "POST", "/api/applications"],
+    [["applications", "stats"], "GET", "/api/applications/stats"],
+    [["applications", "abc"], "PATCH", "/api/applications/abc"],
+    [["applications", "abc"], "DELETE", "/api/applications/abc"],
+    [["cv", "abc", "rewrites"], "POST", "/api/cv/abc/rewrites"],
+    [["rewrites", "abc", "lines", "0"], "PATCH", "/api/rewrites/abc/lines/0"],
+    [["rewrites", "abc"], "DELETE", "/api/rewrites/abc"],
   ])("lets %j through on %s", (segments, method, expected) => {
     expect(resolveTarget(segments, method)).toEqual({ ok: true, path: expected });
   });
@@ -33,6 +45,32 @@ describe("resolveTarget: which API addresses the browser may reach", () => {
     [["cv"], "TRACE"],
   ])("refuses %j on %s", (segments, method) => {
     expect(resolveTarget(segments, method)).toMatchObject({ ok: false });
+  });
+
+  it.each([
+    [["cv"], "PUT"],
+    [["offers", "abc"], "PATCH"],
+    [["applications"], "PATCH"],
+    [["applications"], "PUT"],
+    [["applications", "abc"], "PUT"],
+    [["applications"], "DELETE"],
+    [["applications", "abc", "events"], "DELETE"],
+    [["applications", "abc", "events"], "PATCH"],
+    [["rewrites", "abc"], "PATCH"],
+    [["rewrites", "abc", "lines", "0"], "DELETE"],
+    [["letters"], "DELETE"],
+    [["letters", "abc", "pdf"], "DELETE"],
+    [["resumes"], "DELETE"],
+    [["resumes", "score"], "PUT"],
+    [["resumes", "import"], "DELETE"],
+    [["cv", "abc", "rewrites"], "DELETE"],
+    [["profile"], "PATCH"],
+    [["profile"], "DELETE"],
+    [["profile", "abc"], "PUT"],
+    [["me", "data", "x"], "DELETE"],
+    [["me", "export"], "DELETE"],
+  ])("refuses %j on %s", (segments, method) => {
+    expect(resolveTarget(segments, method)).toMatchObject({ ok: false, status: 405 });
   });
 
   it("only lets DELETE erase the data of the person, nothing else", () => {

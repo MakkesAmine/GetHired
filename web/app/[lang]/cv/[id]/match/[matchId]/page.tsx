@@ -8,5 +8,5 @@ export default async function MatchPage({ params }: { params: Promise<{ lang: st
   const { lang, id, matchId } = await params;
   if (!isLocale(lang)) notFound();
   const dict = getDictionary(lang);
-  return <MatchView lang={lang} cvId={id} matchId={matchId} dict={dict.match} home={dict.home} cv={dict.cv} errors={dict.errors} />;
+  return <MatchView lang={lang} cvId={id} matchId={matchId} dict={dict.match} home={dict.home} cv={dict.cv} errors={dict.errors} letters={dict.letters} />;
 }

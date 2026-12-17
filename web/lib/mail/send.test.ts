@@ -4,7 +4,7 @@ import { simpleParser, type ParsedMail } from "mailparser";
 import { SMTPServer } from "smtp-server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { sendMail } from "./send";
+import { failureOf, sendMail } from "./send";
 
 let server: SMTPServer;
 let received: ParsedMail[];
@@ -86,5 +86,19 @@ describe("sendMail", () => {
     await expect(
       sendMail(message, { smtpUrl: "smtp://127.0.0.1:1", from: "no-reply@example.com", production: true }),
     ).rejects.toThrow();
+  });
+});
+
+
+describe("failureOf: what may be written in a log when a message was not sent", () => {
+  it("gives the codes, never the words of the server (they can hold an address)", () => {
+    const refused = Object.assign(new Error("550 camille@example.com is not allowed"), { code: "EENVELOPE", responseCode: 550 });
+
+    expect(failureOf(refused)).toBe("EENVELOPE 550");
+  });
+
+  it("falls back to the kind of error", () => {
+    expect(failureOf(new TypeError("x"))).toBe("TypeError");
+    expect(failureOf("something")).toBe("unknown error");
   });
 });

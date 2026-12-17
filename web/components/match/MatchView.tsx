@@ -29,11 +29,12 @@ interface Props {
   home: Dictionary["home"];
   cv: Dictionary["cv"];
   errors: Dictionary["errors"];
+  letters: Dictionary["letters"];
 }
 
 /** The match: the score, which skills the offer asks for are in the CV and which are not (filterable, and the
  * list moves when it changes), and what else makes the score. */
-export function MatchView({ lang, cvId, matchId, dict, home, errors }: Props) {
+export function MatchView({ lang, cvId, matchId, dict, home, errors, letters }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [filter, setFilter] = useState<Filter>("all");
   const router = useRouter();
@@ -83,9 +84,11 @@ export function MatchView({ lang, cvId, matchId, dict, home, errors }: Props) {
   const { match, offer } = state;
   const missingRequired = new Set(match.signals.find((s) => s.name === "required_skills")?.missing ?? []);
   const missingOptional = new Set(match.signals.find((s) => s.name === "optional_skills")?.missing ?? []);
+  // Compared by their reference name (English), shown in the language of the page.
+  const shownAs = (s: { title: string; titleFr?: string | null }) => (lang === "fr" ? s.titleFr || s.title : s.title);
   const skills = [
-    ...offer.skills.filter((s) => s.key).map((s) => ({ title: s.title, have: !missingRequired.has(s.title) })),
-    ...offer.optionalSkills.filter((s) => s.key).map((s) => ({ title: s.title, have: !missingOptional.has(s.title) })),
+    ...offer.skills.filter((s) => s.key).map((s) => ({ title: s.title, shown: shownAs(s), have: !missingRequired.has(s.title) })),
+    ...offer.optionalSkills.filter((s) => s.key).map((s) => ({ title: s.title, shown: shownAs(s), have: !missingOptional.has(s.title) })),
   ];
   const haveCount = skills.filter((s) => s.have).length;
   const shown = skills.filter((s) => filter === "all" || (filter === "have") === s.have);
@@ -120,6 +123,16 @@ export function MatchView({ lang, cvId, matchId, dict, home, errors }: Props) {
                 {dict.quizLocked}
               </Link>
             )}
+            {account ? (
+              <Link className="btn ghost" href={`/${lang}/letters/new?cv=${cvId}&offer=${match.offerId}`}>
+                {letters.fromMatch}
+              </Link>
+            ) : null}
+            {account ? (
+              <Link className="btn ghost" href={`/${lang}/applications/new?match=${match.id}`}>
+                {dict.follow}
+              </Link>
+            ) : null}
             <Link className="btn ghost" href={`/${lang}/cv/${cvId}/offer`}>
               {dict.another}
             </Link>
@@ -159,7 +172,7 @@ export function MatchView({ lang, cvId, matchId, dict, home, errors }: Props) {
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     {skill.have ? TICK : CROSS}
                   </svg>
-                  <span>{skill.title}</span>
+                  <span>{skill.shown}</span>
                   <span className="sr">{skill.have ? dict.have : dict.miss}</span>
                 </m.li>
               ))}

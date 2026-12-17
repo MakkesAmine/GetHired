@@ -66,9 +66,31 @@ export function Header({ lang, dict }: { lang: Locale; dict: Dictionary["nav"] }
 
       <div className="tools">
         {signedIn ? (
-          <Link className="btn ghost small" href={`/${lang}/account`}>
-            {dict.account}
-          </Link>
+          <>
+            <Link className="navlink" href={`/${lang}/applications`} aria-current={pathname.includes("/applications") ? "page" : undefined} aria-label={dict.applications}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="7" width="18" height="13" rx="2.5" />
+                <path d="M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7M3 12.5h18" />
+              </svg>
+              <span>{dict.applications}</span>
+            </Link>
+            <Link className="navlink" href={`/${lang}/dashboard`} aria-current={pathname.endsWith("/dashboard") ? "page" : undefined} aria-label={dict.dashboard}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M5 20v-6M12 20V5M19 20v-9" />
+              </svg>
+              <span>{dict.dashboard}</span>
+            </Link>
+            <Link className="navlink" href={`/${lang}/documents`} aria-current={/\/(documents|letters|resumes)/.test(pathname) ? "page" : undefined} aria-label={dict.documents}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 3h8l4 4v14H6z" />
+                <path d="M14 3v4h4M9 12h6M9 16h6" />
+              </svg>
+              <span>{dict.documents}</span>
+            </Link>
+            <Link className="btn ghost small" href={`/${lang}/account`}>
+              {dict.account}
+            </Link>
+          </>
         ) : (
           <>
             <Link className="btn ghost small hide-narrow" href={`/${lang}/signin`}>

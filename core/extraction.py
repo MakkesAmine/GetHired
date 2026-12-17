@@ -24,6 +24,11 @@ MAX_LIST_ITEM_WORDS = 5
 UNIT_BREAKS = re.compile(r"\n|[•;|]|(?<=[.!?])\s+(?=[A-ZÀ-Ý])")
 EDGES = " .,:;!?()[]{}\"'«»-–—"
 LANGUAGE_LEVEL = re.compile(r"[abc][12]\+?", re.IGNORECASE)  # "B2" says how well, not what
+# Technical names ESCO knows, found wherever they are written, with their capitals: the model often
+# marks a whole French phrase ("écrire des requêtes SQL") that links to nothing.
+TECHNICAL_NAMES = re.compile(
+    r"(?<![\w+#])(?:SQL|NoSQL|Python|JavaScript|TypeScript|Java|PHP|C\+\+|C#|HTML|CSS|MATLAB|Scala)(?![\w+#])"
+)
 
 
 @dataclass(frozen=True)
@@ -32,6 +37,7 @@ class Skill:
     key: str | None  # the reference skill, None when unrecognised
     title: str
     score: float  # 1.0 for an exact name, else the closeness of meaning
+    title_fr: str | None = None  # the French name of a reference skill, when it has one
 
     @property
     def identity(self) -> str:
@@ -160,7 +166,7 @@ class SkillLinker:
 
     def _skill(self, mention: str, entry: int, score: float) -> Skill:
         found = self.index.entries[entry]
-        return Skill(mention, found["key"], found["title"], score)
+        return Skill(mention, found["key"], found["title"], score, found.get("title_fr"))
 
 
 class SkillFinder:
@@ -173,6 +179,7 @@ class SkillFinder:
         units = split_units(text)
         mentions = self._tagged(units)
         mentions += [tool for unit in units for tool in find_tools(unit)]
+        mentions += [name for unit in units for name in TECHNICAL_NAMES.findall(unit)]
         mentions += split_list(listed)
         mentions = [mention for mention in mentions if not LANGUAGE_LEVEL.fullmatch(mention)]
         found: dict[str, Skill] = {}

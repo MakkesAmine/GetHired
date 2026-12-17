@@ -166,3 +166,19 @@ def test_the_index_is_the_same_after_saving(tmp_path, linker):
     reloaded = SkillLinker(SkillIndex.load(tmp_path), FakeEmbedder(), threshold=0.9)
 
     assert [s.key for s in reloaded.link(["JS", "python"])] == ["esco:js", "esco:py"]
+
+
+def test_a_technical_name_inside_a_phrase_is_found_even_when_the_model_marks_the_phrase(linker):
+    # In French offers the model often marks "automatiser en Python" as one unknown skill: the name
+    # inside it is what the person must have.
+    finder = SkillFinder(lambda sentences: [[(0, len(words))] for words in sentences], linker)
+
+    keys = {skill.key for skill in finder.find("automatiser des traitements en Python et en JavaScript")}
+
+    assert {"esco:py", "esco:js"} <= keys
+
+
+def test_a_word_that_only_looks_like_a_technical_name_is_not_one(linker):
+    finder = SkillFinder(lambda sentences: [[] for _ in sentences], linker)
+
+    assert finder.find("Javas and pythons live in the garden") == []

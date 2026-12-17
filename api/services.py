@@ -7,8 +7,10 @@ keeps its place until it ends, so abandoned jobs can never pile up beyond the li
 """
 
 import threading
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, wait
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -16,8 +18,14 @@ from typing import Any
 from sqlalchemy.engine import Engine
 
 from api.db.analyses import Analyses
+from api.db.applications import Applications
 from api.db.bank import PostgresQuestionBank
+from api.db.letters import Letters
+from api.db.profiles import Profiles
 from api.db.quizzes import Quizzes
+from api.db.resumes import Resumes
+from api.db.rewrites import Rewrites
+from api.db.usage import Usage
 from api.errors import ApiError
 from api.limits import RateLimiter, rules_from
 from api.purger import Purger
@@ -31,8 +39,8 @@ class BoundedWork:
         self._places = threading.BoundedSemaphore(parallel)
         self.timeout, self.wait_for_a_place = timeout, wait_for_a_place
 
-    def run(self, job, *arguments):
-        if not self._places.acquire(timeout=self.wait_for_a_place):
+    def run(self, job, *arguments, wait_for: float | None = None):
+        if not self._places.acquire(timeout=self.wait_for_a_place if wait_for is None else wait_for):
             raise ApiError(503, "busy", "The server is busy: try again in a moment.",
                            headers={"Retry-After": "5"})
 
@@ -53,6 +61,34 @@ class BoundedWork:
         return future.result()
 
 
+class OneAtATime:
+    """The same costly thing is not started twice at once: a double click pays once."""
+
+    def __init__(self):
+        self._lock, self._keys = threading.Lock(), set()
+
+    @contextmanager
+    def claim(self, key: str):
+        with self._lock:
+            free = key not in self._keys
+            self._keys.add(key)
+        try:
+            yield free
+        finally:
+            if free:
+                with self._lock:
+                    self._keys.discard(key)
+
+
+def short_waits(seconds: float) -> None:
+    """A request cannot wait out the model's limit: the interface gives up after a minute."""
+    from core.llm import LlmQuota
+
+    if seconds > 10:
+        raise LlmQuota(f"asked to wait {seconds} seconds")
+    time.sleep(seconds)
+
+
 @dataclass
 class Services:
     finder: Any  # find(text, listed="") -> skills
@@ -63,6 +99,12 @@ class Services:
     engine: Engine
     quizzes: Quizzes
     bank: PostgresQuestionBank
+    profiles: Profiles
+    applications: Applications
+    rewrites: Rewrites
+    usage: Usage
+    letters: Letters
+    resumes: Resumes
     preparer: QuizPreparer
     clock: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
     poll_seconds: float = 1.0  # how often the live progress of a quiz looks at the database
@@ -70,6 +112,8 @@ class Services:
     purger: Purger | None = None
     store: Store = field(default_factory=MemoryStore)  # counters and cached answers
     limiter: RateLimiter | None = None
+    writer: Callable[[str], str] | None = None  # the writing model; None without a key
+    running: OneAtATime = field(default_factory=OneAtATime)
 
 
 def load_services(settings) -> Services:
@@ -107,6 +151,12 @@ def load_services(settings) -> Services:
         critic = None
     generator = Generator(write, solve, review, bank, critic=critic,
                           per_level=settings.quiz_questions_per_level)
+    try:
+        # The writer of the CV features: what it writes is checked against the CV afterwards.
+        writer = connect("groq", temperature=0.2, timeout=25, sleep=short_waits, complete_refused=True)
+    except LlmNotReady:
+        writer = None
+    usage = Usage(engine)
     memory = MemoryStore()
     redis_url = settings.redis_url_value()
     store = memory if redis_url is None else ResilientStore(
@@ -121,9 +171,16 @@ def load_services(settings) -> Services:
         engine=engine,
         quizzes=quizzes,
         bank=bank,
+        profiles=Profiles(engine),
+        applications=Applications(engine),
+        rewrites=Rewrites(engine),
+        usage=usage,
+        letters=Letters(engine),
+        resumes=Resumes(engine),
+        writer=writer,
         preparer=QuizPreparer(quizzes, analyses, finder, embedder, SkillCatalog.load(), generator,
                               rng=random.SystemRandom()),
-        purger=Purger(analyses, settings.purge_interval_seconds),
+        purger=Purger(analyses, settings.purge_interval_seconds, usage=usage),
         store=store,
         limiter=RateLimiter(store, rules_from(settings)),
     )

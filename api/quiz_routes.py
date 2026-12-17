@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import StreamingResponse
 
-from api.auth import Owner, current_owner
+from api.auth import Owner, current_account, current_owner
 from api.db.quizzes import StoredItem, StoredQuiz
 from api.errors import ApiError
 from api.limits import limited
@@ -32,6 +32,8 @@ from core.quiz.session import GRACE_SECONDS, TIME_LIMIT_SECONDS, Outcome, by_ski
 
 router = APIRouter(prefix="/api/quizzes")
 Caller = Annotated[Owner, Depends(current_owner)]
+# A quiz costs requests that are counted per day: it is for accounts. Checked before the body is read.
+Account = Annotated[Owner, Depends(current_account)]
 HEARTBEAT_SECONDS = 15
 WAIT_SECONDS = 2
 
@@ -58,9 +60,7 @@ def everything_answered(quiz: StoredQuiz, items: list[StoredItem]) -> bool:
 
 
 @router.post("", status_code=201, response_model=QuizState, dependencies=[limited("quizzes")])
-def create(request: Request, response: Response, body: QuizCreate, owner: Caller, services: Work):
-    if owner.kind == "guest":  # a quiz costs requests that are counted per day: it is for accounts
-        raise ApiError(403, "account_required", "Create an account to take a quiz.")
+def create(request: Request, response: Response, body: QuizCreate, owner: Account, services: Work):
     if services.analyses.get_cv(owner.id, body.cv_id) is None:
         raise ApiError(404, "cv_not_found", "No CV with this identifier.")
     if services.analyses.get_offer(owner.id, body.offer_id) is None:
@@ -104,7 +104,7 @@ def follow(quiz_id: str, owner: Caller, services: Work):
                 return
             items = services.quizzes.items(quiz.id)
             state = {"status": now.status, "planned": now.planned_count, "prepared": len(items),
-                     "quotaReached": now.quota_reached, "failure": now.failure}
+                     "quotaReached": now.quota_reached, "failure": now.failure, "skills": now.skill_titles}
             if state != shown:
                 yield message("progress", state)
                 shown, last_sent = state, time.monotonic()

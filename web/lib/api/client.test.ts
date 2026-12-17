@@ -123,6 +123,41 @@ describe("createApi", () => {
     await expect(api.reportQuestion("0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b", 1.5)).rejects.toThrow(/number/);
   });
 
+  it("manages the profile and the applications with the right method and address", async () => {
+    const id = "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b";
+    const { api, fetcher } = setup(ok({}), ok({}), ok({ items: [] }), ok({ id }), ok({ id }, 201), ok({ id }), new Response(null, { status: 204 }), ok({}), ok({ deleted: {} }));
+
+    await api.getProfile();
+    await api.saveProfile({ fullName: "A", email: "", phone: "", city: "", links: [] });
+    await api.listApplications();
+    await api.getApplication(id);
+    await api.createApplication({ company: "A", title: "B" });
+    await api.updateApplication(id, { status: "sent" });
+    await api.deleteApplication(id);
+    await api.getStats();
+    await api.eraseEverything();
+
+    expect(fetcher.mock.calls.map(([url, init]) => `${init?.method} ${url}`)).toEqual([
+      "GET /backend/profile",
+      "PUT /backend/profile",
+      "GET /backend/applications",
+      `GET /backend/applications/${id}`,
+      "POST /backend/applications",
+      `PATCH /backend/applications/${id}`,
+      `DELETE /backend/applications/${id}`,
+      "GET /backend/applications/stats",
+      "DELETE /backend/me/all",
+    ]);
+  });
+
+  it("downloads the data as a file, and reports a refusal like any other error", async () => {
+    const { api } = setup(ok({ profile: {} }), refused(429, "rate_limited"));
+
+    const blob = await api.exportData();
+    expect(JSON.parse(await blob.text())).toEqual({ profile: {} });
+    await expect(api.exportData()).rejects.toMatchObject({ code: "rate_limited" });
+  });
+
   it("erases the data of the person with DELETE", async () => {
     const { api, fetcher } = setup(ok({ deleted: { cvs: 1, offers: 0, matches: 0, quizzes: 0 } }));
 
@@ -131,5 +166,30 @@ describe("createApi", () => {
     expect(fetcher.mock.calls[0]![0]).toBe("/backend/me/data");
     expect(fetcher.mock.calls[0]![1]?.method).toBe("DELETE");
     expect(result.deleted.cvs).toBe(1);
+  });
+
+  it("asks, reads, decides and removes the rewrites of a CV", async () => {
+    const kept = { id: "r-1", cvId: "cv-1", model: "m", lines: [], createdAt: "" };
+    const { api, fetcher } = setup(ok(kept), ok(kept), ok(kept), new Response(null, { status: 204 }));
+
+    await api.proposeRewrites("cv-1");
+    await api.getRewrites("cv-1");
+    await api.chooseLine("r-1", 0, "accepted", "Mes mots");
+    await api.removeRewrites("r-1");
+
+    expect(fetcher.mock.calls.map(([url, init]) => `${init?.method} ${url}`)).toEqual([
+      "POST /backend/cv/cv-1/rewrites",
+      "GET /backend/cv/cv-1/rewrites",
+      "PATCH /backend/rewrites/r-1/lines/0",
+      "DELETE /backend/rewrites/r-1",
+    ]);
+    expect(JSON.parse(fetcher.mock.calls[2]![1]!.body as string)).toEqual({ choice: "accepted", text: "Mes mots" });
+  });
+
+  it("says there are no rewrites yet with null, not with an error", async () => {
+    const { api } = setup(refused(404, "rewrite_not_found"), refused(403, "account_required"));
+
+    expect(await api.getRewrites("cv-1")).toBeNull();
+    await expect(api.getRewrites("cv-1")).rejects.toMatchObject({ code: "account_required" });
   });
 });

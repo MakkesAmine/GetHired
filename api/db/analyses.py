@@ -104,6 +104,17 @@ class Analyses:
                     first = soonest
         return counts, first
 
+    def everything(self, owner_id: str) -> dict[str, list[dict]]:
+        """Every CV, offer and comparison of this owner that has not expired, for the download of their data."""
+        found = {}
+        with self.engine.connect() as connection:
+            for name, row in (("cvs", CvRow), ("offers", OfferRow), ("matches", MatchRow)):
+                table = row.__table__
+                query = (select(table).where(table.c.owner_id == owner_id, table.c.expires_at > func.now())
+                         .order_by(table.c.created_at, table.c.id))
+                found[name] = [dict(item) for item in connection.execute(query).mappings()]
+        return found
+
     def erase(self, owner_id: str) -> dict[str, int]:
         """Deletes everything kept for this owner, expired or not, and says how much of each.
 

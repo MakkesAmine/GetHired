@@ -6,7 +6,8 @@ number, and the name written at the top of a CV. It is a safety net, not a guara
 
 import re
 
-EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# Starting only at the start of a word: tried from every letter of a long one, it would be quadratic.
+EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 LINK = re.compile(
     r"(?:https?://|www\.)[^\s|]+|\b(?:linkedin|github|gitlab|behance|kaggle|medium)\.com/[^\s|]+",
     re.IGNORECASE,
@@ -53,14 +54,20 @@ TITLE_WORDS = set(
 NAME_WORD = re.compile(r"[A-ZÀ-ÖØ-Þ](?:[A-Za-zÀ-ÖØ-öø-ÿ'’-]+|\.)")
 
 
-def mask_personal_data(text: str) -> str:
-    name = _find_name(text)
+def mask_contacts(text: str) -> str:
+    """The patterns only: e-mail, link, birth date, address and phone. No name: on a few lines
+    cut from a CV, a company written with capitals would be taken for one."""
     text = EMAIL.sub("[email]", text)
     text = LINK.sub("[link]", text)
     text = BIRTH_DATE.sub("[birth date]", text)
     text = STREET.sub("[address]", text)
     text = POSTCODE.sub("[address]", text)
-    text = PHONE.sub(_mask_phone, text)
+    return PHONE.sub(_mask_phone, text)
+
+
+def mask_personal_data(text: str) -> str:
+    name = find_name(text)
+    text = mask_contacts(text)
     if name:
         for part in name.split():
             if len(part.rstrip(".")) > 2:
@@ -73,7 +80,7 @@ def _mask_phone(match: re.Match) -> str:
     return match[0] if ROUND_AMOUNT.fullmatch(match[0]) else "[phone]"
 
 
-def _find_name(text: str) -> str | None:
+def find_name(text: str) -> str | None:
     """A CV almost always opens with the candidate's name, sometimes under a title."""
     first_lines = [line.strip() for line in text.splitlines() if line.strip()][:3]
     return next((line for line in first_lines if _looks_like_a_name(line)), None)

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { ScoreSlab } from "@/components/ScoreSlab";
+import { Rewrites } from "@/components/cv/Rewrites";
+import { EditInEditor } from "@/components/resumes/EditInEditor";
 import { api } from "@/lib/api/browser";
 import type { CvAnalysis } from "@/lib/api/client";
 import { ApiError, describeError } from "@/lib/api/errors";
@@ -19,12 +21,14 @@ interface Props {
   dict: Dictionary["cv"];
   home: Dictionary["home"];
   errors: Dictionary["errors"];
+  rewrite: Dictionary["rewrite"];
+  resumes: Dictionary["resumes"];
 }
 
 type State = { kind: "loading" } | { kind: "ready"; cv: CvAnalysis } | { kind: "failed"; message: string; gone: boolean };
 
 /** The result: the scoreboard, what the score is made of, and the corrections (or the lock that an account opens). */
-export function CvView({ lang, id, dict, home, errors }: Props) {
+export function CvView({ lang, id, dict, home, errors, rewrite, resumes }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [hot, setHot] = useState<string | null>(null);
   const [filled, setFilled] = useState(false);
@@ -113,6 +117,7 @@ export function CvView({ lang, id, dict, home, errors }: Props) {
             <Link className="btn ghost" href={`/${lang}`}>
               {dict.again}
             </Link>
+            {!cv.adviceLocked && !cv.scanned ? <EditInEditor lang={lang} cvId={cv.id} dict={resumes} errors={errors} /> : null}
           </div>
           <p className="hidden-note">{format(dict.kept, { date: until })}</p>
         </div>
@@ -205,6 +210,13 @@ export function CvView({ lang, id, dict, home, errors }: Props) {
           )}
         </div>
       </section>
+
+      {/* For accounts, like the corrections: a guest sees neither. */}
+      {!cv.adviceLocked && !cv.scanned ? (
+        <section className="step">
+          <Rewrites cvId={cv.id} dict={rewrite} errors={errors} />
+        </section>
+      ) : null}
     </div>
   );
 }

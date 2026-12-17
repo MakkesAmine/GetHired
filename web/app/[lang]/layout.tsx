@@ -1,3 +1,4 @@
+import Link from "next/link";
 import "@fontsource-variable/big-shoulders/index.css";
 import "@fontsource-variable/hanken-grotesk/index.css";
 import "../globals.css";
@@ -52,7 +53,9 @@ export default async function LangLayout({ children, params }: Props) {
         <Providers nonce={nonce}>
           <Header lang={lang} dict={dict.nav} />
           <main id="content">{children}</main>
-          <footer className="foot">{dict.footer.note}</footer>
+          <footer className="foot">
+            {dict.footer.note} <Link href={`/${lang}/privacy`}>{dict.footer.privacy}</Link>
+          </footer>
         </Providers>
       </body>
     </html>

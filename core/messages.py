@@ -72,6 +72,10 @@ CV_ADVICE = {
         "en": "Listed skills that your experience shows: {proven} of {listed}. Say where you "
         "used the others.",
     },
+    "skills_unlisted": {
+        "fr": "Listez vos compétences, puis montrez dans vos expériences où vous les avez utilisées.",
+        "en": "List your skills, then show in your experience where you used them.",
+    },
     "short_sentences": {
         "fr": "Certaines lignes sont trop longues (plus de 30 mots). Un fait par ligne.",
         "en": "Some lines are too long (over 30 words). One fact per line.",
@@ -104,6 +108,7 @@ CATEGORIES = {
 
 UNREADABLE = {
     "too_large": {"fr": "Le fichier dépasse 5 Mo.", "en": "The file is over 5 MB."},
+    "too_long": {"fr": "Ce fichier contient bien plus de texte qu'un CV.", "en": "This file holds far more text than a CV."},
     "too_many_pages": {"fr": "Le fichier a plus de 10 pages.", "en": "The file is over 10 pages."},
     "unknown_format": {
         "fr": "Ce fichier n'est ni un PDF ni un document Word.",
@@ -257,6 +262,8 @@ QUIZ = {
 
 
 def cv_advice(rule: str, language: str, values: dict) -> str:
+    if rule == "skills_proven" and not values.get("listed"):
+        rule = "skills_unlisted"  # "0 of 0" says nothing
     if "reasons" in values:
         values = {
             **values,

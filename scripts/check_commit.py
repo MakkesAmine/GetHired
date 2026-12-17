@@ -38,6 +38,8 @@ from typing import NamedTuple
 MAX_BYTES = 1_000_000
 DATA_EXTENSIONS = {".csv", ".zip", ".parquet", ".dump", ".sqlite", ".db", ".gz"}
 ALLOWED_EMAIL_DOMAINS = ("users.noreply.github.com", "example.com")
+# The public test addresses of the e-mail service (sender and recipient): they are nobody's.
+ALLOWED_EMAILS = ("onboarding@resend.dev", "delivered@resend.dev")
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")
 PHONE_RE = re.compile(r"(?<![\w+])\+\d(?:[ .-]?\d){7,14}(?!\d)")
 LOCAL_PATH_RE = re.compile(r"[A-Za-z]:(?:\\+|/)Users(?:\\+|/)[^\\/\"'\s]+")
@@ -140,7 +142,10 @@ def check_file(path: Path, forbidden: Sequence[str]) -> list[Violation]:
     if suffix == ".ipynb":
         text = _notebook_text(text)
     for match in EMAIL_RE.finditer(text):
-        if not match.group(1).lower().endswith(ALLOWED_EMAIL_DOMAINS):
+        domain = match.group(1).lower()
+        allowed = match.group(0).lower() in ALLOWED_EMAILS or any(
+            domain == name or domain.endswith(f".{name}") for name in ALLOWED_EMAIL_DOMAINS)
+        if not allowed:
             violations.append(Violation(shown, "email", match.group(0)))
     for match in PHONE_RE.finditer(text):
         violations.append(Violation(shown, "phone", match.group(0)))

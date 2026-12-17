@@ -4,6 +4,60 @@
  */
 
 export interface paths {
+    "/api/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Applications */
+        get: operations["list_applications_api_applications_get"];
+        put?: never;
+        /** Add */
+        post: operations["add_api_applications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/applications/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Statistics */
+        get: operations["statistics_api_applications_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/applications/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_applications__application_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_applications__application_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change */
+        patch: operations["change_api_applications__application_id__patch"];
+        trace?: never;
+    };
     "/api/cv": {
         parameters: {
             query?: never;
@@ -38,6 +92,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cv/{cv_id}/rewrites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_cv__cv_id__rewrites_get"];
+        put?: never;
+        /** Propose */
+        post: operations["propose_api_cv__cv_id__rewrites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -47,6 +119,77 @@ export interface paths {
         };
         /** Health */
         get: operations["health_api_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/letters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Letters */
+        get: operations["list_letters_api_letters_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_letters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/letters/{letter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_letters__letter_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_letters__letter_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change */
+        patch: operations["change_api_letters__letter_id__patch"];
+        trace?: never;
+    };
+    "/api/letters/{letter_id}/docx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Docx */
+        get: operations["download_docx_api_letters__letter_id__docx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/letters/{letter_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Pdf */
+        get: operations["download_pdf_api_letters__letter_id__pdf_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -106,6 +249,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Erase Everything
+         * @description Everything kept about this person, what expires and what does not: asked when an account is deleted.
+         */
+        delete: operations["erase_everything_api_me_all_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/data": {
         parameters: {
             query?: never;
@@ -121,6 +284,26 @@ export interface paths {
          * @description Everything that is kept about this person, at once. Nothing to confirm and nothing left.
          */
         delete: operations["erase_my_data_api_me_data_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download My Data
+         * @description Everything that is kept, in one file (the right to take your data with you).
+         */
+        get: operations["download_my_data_api_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -153,6 +336,24 @@ export interface paths {
         /** Read Offer Analysis */
         get: operations["read_offer_analysis_api_offers__offer_id__get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Profile */
+        get: operations["read_profile_api_profile_get"];
+        /** Save Profile */
+        put: operations["save_profile_api_profile_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -287,13 +488,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Resumes */
+        get: operations["list_resumes_api_resumes_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_resumes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/adapt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adapt To Offer
+         * @description Changes to accept one by one; nothing is saved.
+         */
+        post: operations["adapt_to_offer_api_resumes_adapt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/from-cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** From Cv */
+        post: operations["from_cv_api_resumes_from_cv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import File */
+        post: operations["import_file_api_resumes_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Match Score
+         * @description How the CV being written answers the offer, by the written rules of the match score.
+         */
+        post: operations["match_score_api_resumes_match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Score
+         * @description The note of a CV being written, with what each work line is missing. Nothing is saved.
+         */
+        post: operations["score_api_resumes_score_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/{resume_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_resumes__resume_id__get"];
+        /** Save */
+        put: operations["save_api_resumes__resume_id__put"];
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_resumes__resume_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/{resume_id}/docx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Docx */
+        get: operations["download_docx_api_resumes__resume_id__docx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/{resume_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Pdf */
+        get: operations["download_pdf_api_resumes__resume_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rewrites/{rewrite_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_rewrites__rewrite_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rewrites/{rewrite_id}/lines/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Choose */
+        patch: operations["choose_api_rewrites__rewrite_id__lines__index__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdaptIn */
+        AdaptIn: {
+            /**
+             * Company
+             * @default
+             */
+            company: string;
+            data: components["schemas"]["Resume"];
+            /**
+             * Language
+             * @default fr
+             * @enum {string}
+             */
+            language: "fr" | "en";
+            /** Offertext */
+            offerText: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** AdaptOut */
+        AdaptOut: {
+            /** Changes */
+            changes: components["schemas"]["ChangeOut"][];
+            /** Missing */
+            missing: string[];
+            /** Refused */
+            refused: number;
+        };
         /** Adopted */
         Adopted: {
             moved: components["schemas"]["DataCounts"];
+        };
+        /** AllDataCounts */
+        AllDataCounts: {
+            /** Applications */
+            applications: number;
+            /** Cvs */
+            cvs: number;
+            /** Letters */
+            letters: number;
+            /** Matches */
+            matches: number;
+            /** Offers */
+            offers: number;
+            /** Profiles */
+            profiles: number;
+            /** Quizzes */
+            quizzes: number;
+            /** Resumes */
+            resumes: number;
         };
         /** AnswerIn */
         AnswerIn: {
@@ -310,6 +760,200 @@ export interface components {
             late: boolean;
             /** Number */
             number: number;
+        };
+        /** ApplicationEventOut */
+        ApplicationEventOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Fromstatus */
+            fromStatus: ("to_apply" | "sent" | "followed_up" | "interview" | "offer" | "rejected" | "abandoned") | null;
+            /**
+             * Tostatus
+             * @enum {string}
+             */
+            toStatus: "to_apply" | "sent" | "followed_up" | "interview" | "offer" | "rejected" | "abandoned";
+        };
+        /** ApplicationIn */
+        ApplicationIn: {
+            /** Appliedon */
+            appliedOn?: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /** Matchid */
+            matchId?: string | null;
+            /**
+             * Nextaction
+             * @default
+             */
+            nextAction: string;
+            /** Nextactionon */
+            nextActionOn?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Offertext
+             * @default
+             */
+            offerText: string;
+            /**
+             * Status
+             * @default to_apply
+             * @enum {string}
+             */
+            status: "to_apply" | "sent" | "followed_up" | "interview" | "offer" | "rejected" | "abandoned";
+            /** Title */
+            title: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
+        /** ApplicationList */
+        ApplicationList: {
+            /** Items */
+            items: components["schemas"]["ApplicationSummary"][];
+        };
+        /** ApplicationOut */
+        ApplicationOut: {
+            /** Appliedon */
+            appliedOn: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Events */
+            events: components["schemas"]["ApplicationEventOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            match: components["schemas"]["MatchLink"] | null;
+            /** Matchscore */
+            matchScore: number | null;
+            /** Nextaction */
+            nextAction: string;
+            /** Nextactionon */
+            nextActionOn: string | null;
+            /** Notes */
+            notes: string;
+            /** Offertext */
+            offerText: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "to_apply" | "sent" | "followed_up" | "interview" | "offer" | "rejected" | "abandoned";
+            /** Title */
+            title: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * ApplicationPatch
+         * @description Only what is sent is changed.
+         */
+        ApplicationPatch: {
+            /** Appliedon */
+            appliedOn?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Matchid */
+            matchId?: string | null;
+            /** Nextaction */
+            nextAction?: string | null;
+            /** Nextactionon */
+            nextActionOn?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Offertext */
+            offerText?: string | null;
+            /** Status */
+            status?: ("to_apply" | "sent" | "followed_up" | "interview" | "offer" | "rejected" | "abandoned") | null;
+            /** Title */
+            title?: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /** ApplicationStats */
+        ApplicationStats: {
+            /** Averagematch */
+            averageMatch: number | null;
+            /** Bystatus */
+            byStatus: {
+                [key: string]: number;
+            };
+            funnel: components["schemas"]["Funnel"];
+            /** Total */
+            total: number;
+            /** Upcoming */
+            upcoming: components["schemas"]["Upcoming"][];
+            /** Weekly */
+            weekly: components["schemas"]["WeekCount"][];
+        };
+        /** ApplicationSummary */
+        ApplicationSummary: {
+            /** Appliedon */
+            appliedOn: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            match: components["schemas"]["MatchLink"] | null;
+            /** Matchscore */
+            matchScore: number | null;
+            /** Nextaction */
+            nextAction: string;
+            /** Nextactionon */
+            nextActionOn: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "to_apply" | "sent" | "followed_up" | "interview" | "offer" | "rejected" | "abandoned";
+            /** Title */
+            title: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            /** Url */
+            url: string;
         };
         /**
          * AskedQuestion
@@ -328,6 +972,20 @@ export interface components {
             skill: string;
             /** Stem */
             stem: string;
+        };
+        /** Body_import_file_api_resumes_import_post */
+        Body_import_file_api_resumes_import_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Language
+             * @default fr
+             * @enum {string}
+             */
+            language: "fr" | "en";
         };
         /** Body_upload_cv_api_cv_post */
         Body_upload_cv_api_cv_post: {
@@ -353,6 +1011,32 @@ export interface components {
             name: string;
             /** Points */
             points: number;
+        };
+        /** ChangeOut */
+        ChangeOut: {
+            /** After */
+            after: string;
+            /** Before */
+            before: string;
+            /** Groups */
+            groups: components["schemas"]["SkillGroup"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "summary" | "line" | "skills";
+            /** Reasons */
+            reasons: components["schemas"]["LetterReason"][];
+            /**
+             * Section
+             * @enum {string}
+             */
+            section: "" | "experiences" | "projects";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "to_check";
         };
         /** CvAnalysis */
         CvAnalysis: {
@@ -404,9 +1088,117 @@ export interface components {
             /** Quizzes */
             quizzes: number;
         };
+        /**
+         * DocumentBlock
+         * @description One line of the document as the files hold it: what the preview shows.
+         */
+        DocumentBlock: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "name" | "headline" | "contacts" | "heading" | "entry" | "bullet" | "text";
+            /** Text */
+            text: string;
+        };
+        /** DraftCheck */
+        DraftCheck: {
+            /** Path */
+            path: string;
+            /** Words */
+            words: string[];
+        };
+        /** DraftContacts */
+        DraftContacts: {
+            /** Email */
+            email: string;
+            /** Fullname */
+            fullName: string;
+            /** Links */
+            links: string[];
+            /** Phone */
+            phone: string;
+        };
+        /** DraftOut */
+        DraftOut: {
+            /** Checks */
+            checks: components["schemas"]["DraftCheck"][];
+            contacts: components["schemas"]["DraftContacts"];
+            data: components["schemas"]["Resume"];
+            /** Omitted */
+            omitted: string[];
+        };
+        /**
+         * DurableCounts
+         * @description What has no expiry: it goes only when the person removes it, or deletes the account.
+         */
+        DurableCounts: {
+            /** Applications */
+            applications: number;
+            /** Letters */
+            letters: number;
+            /** Profiles */
+            profiles: number;
+            /** Resumes */
+            resumes: number;
+        };
+        /**
+         * Entry
+         * @description A job, a degree or a project.
+         */
+        Entry: {
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * End
+             * @default
+             */
+            end: string;
+            /** Lines */
+            lines?: string[];
+            /**
+             * Organisation
+             * @default
+             */
+            organisation: string;
+            /**
+             * Start
+             * @default
+             */
+            start: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
         /** Erased */
         Erased: {
             deleted: components["schemas"]["DataCounts"];
+        };
+        /** EverythingErased */
+        EverythingErased: {
+            deleted: components["schemas"]["AllDataCounts"];
+        };
+        /** FromCv */
+        FromCv: {
+            /**
+             * Cvid
+             * Format: uuid
+             */
+            cvId: string;
+        };
+        /** Funnel */
+        Funnel: {
+            /** Applied */
+            applied: number;
+            /** Interview */
+            interview: number;
+            /** Offer */
+            offer: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -419,6 +1211,157 @@ export interface components {
             label: string;
             /** Reason */
             reason: string;
+        };
+        /** Language */
+        Language: {
+            /**
+             * Level
+             * @default
+             */
+            level: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /** LetterCheck */
+        LetterCheck: {
+            /** Reasons */
+            reasons: components["schemas"]["LetterReason"][];
+            /** Sentence */
+            sentence: string;
+        };
+        /** LetterIn */
+        LetterIn: {
+            /** Company */
+            company: string;
+            /**
+             * Cvid
+             * Format: uuid
+             */
+            cvId: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "fr" | "en";
+            /**
+             * Offerid
+             * Format: uuid
+             */
+            offerId: string;
+            /** Title */
+            title: string;
+            /**
+             * Tone
+             * @default formal
+             * @enum {string}
+             */
+            tone: "formal" | "warm";
+        };
+        /** LetterList */
+        LetterList: {
+            /** Items */
+            items: components["schemas"]["LetterSummary"][];
+        };
+        /** LetterOut */
+        LetterOut: {
+            /** Body */
+            body: string;
+            /** Checks */
+            checks: components["schemas"]["LetterCheck"][];
+            /** Company */
+            company: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "fr" | "en";
+            /** Model */
+            model: string;
+            /** Removed */
+            removed: number;
+            /** Title */
+            title: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "formal" | "warm";
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
+        /** LetterPatch */
+        LetterPatch: {
+            /** Body */
+            body?: string;
+            /** Company */
+            company?: string;
+            /** Title */
+            title?: string;
+        };
+        /** LetterReason */
+        LetterReason: {
+            /** Found */
+            found: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "skill" | "name" | "responsibility" | "exaggeration" | "creation" | "language" | "hole" | "agreement";
+        };
+        /** LetterSummary */
+        LetterSummary: {
+            /** Company */
+            company: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "fr" | "en";
+            /** Title */
+            title: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
+        /** LineChoice */
+        LineChoice: {
+            /** Choice */
+            choice?: ("accepted" | "rejected") | null;
+            /** Text */
+            text?: string | null;
+        };
+        /** LineReason */
+        LineReason: {
+            /** Found */
+            found: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "skill" | "name" | "responsibility" | "exaggeration" | "creation" | "language";
         };
         /** MatchCreate */
         MatchCreate: {
@@ -438,6 +1381,31 @@ export interface components {
              * Format: uuid
              */
             offerId: string;
+        };
+        /** MatchIn */
+        MatchIn: {
+            data: components["schemas"]["Resume"];
+            /**
+             * Language
+             * @default fr
+             * @enum {string}
+             */
+            language: "fr" | "en";
+            /** Offertext */
+            offerText: string;
+        };
+        /** MatchLink */
+        MatchLink: {
+            /**
+             * Cvid
+             * Format: uuid
+             */
+            cvId: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** MatchResult */
         MatchResult: {
@@ -480,9 +1448,17 @@ export interface components {
             /** Signals */
             signals: components["schemas"]["SignalOut"][];
         };
+        /** MatchScoreOut */
+        MatchScoreOut: {
+            /** Missing */
+            missing: string[];
+            /** Score */
+            score: number;
+        };
         /** Me */
         Me: {
             data: components["schemas"]["DataCounts"];
+            durable: components["schemas"]["DurableCounts"];
             /** Expiresat */
             expiresAt: string | null;
             /** Id */
@@ -559,6 +1535,44 @@ export interface components {
             stem: string;
             /** Yourchoice */
             yourChoice: string | null;
+        };
+        /** ProfileIn */
+        ProfileIn: {
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Fullname
+             * @default
+             */
+            fullName: string;
+            /** Links */
+            links?: string[];
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /** City */
+            city: string;
+            /** Email */
+            email: string;
+            /** Fullname */
+            fullName: string;
+            /** Links */
+            links: string[];
+            /** Phone */
+            phone: string;
         };
         /** QuizCreate */
         QuizCreate: {
@@ -641,6 +1655,226 @@ export interface components {
              */
             status: "preparing" | "ready" | "failed";
         };
+        /** Resume */
+        Resume: {
+            /** Certifications */
+            certifications?: string[];
+            /** Education */
+            education?: components["schemas"]["Entry"][];
+            /** Experiences */
+            experiences?: components["schemas"]["Entry"][];
+            /**
+             * First
+             * @default experiences
+             * @enum {string}
+             */
+            first: "experiences" | "education";
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
+            /**
+             * Interests
+             * @default
+             */
+            interests: string;
+            /** Languages */
+            languages?: components["schemas"]["Language"][];
+            /** Projects */
+            projects?: components["schemas"]["Entry"][];
+            /** Skills */
+            skills?: components["schemas"]["SkillGroup"][];
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+        };
+        /** ResumeIn */
+        ResumeIn: {
+            /**
+             * Country
+             * @default fr
+             * @enum {string}
+             */
+            country: "fr" | "ca" | "uk";
+            data: components["schemas"]["Resume"];
+            /**
+             * Language
+             * @default fr
+             * @enum {string}
+             */
+            language: "fr" | "en";
+            /** Name */
+            name: string;
+        };
+        /** ResumeList */
+        ResumeList: {
+            /** Items */
+            items: components["schemas"]["ResumeSummary"][];
+        };
+        /** ResumeOut */
+        ResumeOut: {
+            /**
+             * Country
+             * @enum {string}
+             */
+            country: "fr" | "ca" | "uk";
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            data: components["schemas"]["Resume"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "fr" | "en";
+            /** Name */
+            name: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            /** Version */
+            version: number;
+        };
+        /** ResumeSave */
+        ResumeSave: {
+            /**
+             * Country
+             * @default fr
+             * @enum {string}
+             */
+            country: "fr" | "ca" | "uk";
+            data: components["schemas"]["Resume"];
+            /**
+             * Language
+             * @default fr
+             * @enum {string}
+             */
+            language: "fr" | "en";
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+        };
+        /** ResumeSummary */
+        ResumeSummary: {
+            /**
+             * Country
+             * @enum {string}
+             */
+            country: "fr" | "ca" | "uk";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "fr" | "en";
+            /** Name */
+            name: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
+        /** RewriteLine */
+        RewriteLine: {
+            /** Choice */
+            choice: ("accepted" | "rejected") | null;
+            /** Line */
+            line: string;
+            /** Problems */
+            problems: ("no_action_verb" | "no_figure" | "too_long")[];
+            /** Reasons */
+            reasons: components["schemas"]["LineReason"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "to_check" | "refused" | "unchanged";
+            /** Suggestion */
+            suggestion: string | null;
+            /** Text */
+            text: string | null;
+        };
+        /** RewriteOut */
+        RewriteOut: {
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Cvid
+             * Format: uuid
+             */
+            cvId: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["RewriteLine"][];
+            /** Model */
+            model: string;
+        };
+        /** ScoreCategory */
+        ScoreCategory: {
+            /** Label */
+            label: string;
+            /** Maximum */
+            maximum: number;
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
+        };
+        /** ScoreIn */
+        ScoreIn: {
+            data: components["schemas"]["Resume"];
+            /**
+             * Language
+             * @default fr
+             * @enum {string}
+             */
+            language: "fr" | "en";
+        };
+        /** ScoreOut */
+        ScoreOut: {
+            /** Advice */
+            advice: string[];
+            /** Blocks */
+            blocks: components["schemas"]["DocumentBlock"][];
+            /** Categories */
+            categories: components["schemas"]["ScoreCategory"][];
+            /** Lines */
+            lines: components["schemas"]["ScoredLine"][];
+            /** Score */
+            score: number;
+        };
+        /** ScoredLine */
+        ScoredLine: {
+            /** Problems */
+            problems: ("no_action_verb" | "no_figure" | "too_long")[];
+            /** Text */
+            text: string;
+        };
         /** SignalOut */
         SignalOut: {
             /** Detail */
@@ -656,12 +1890,24 @@ export interface components {
             /** Worth */
             worth: number | null;
         };
+        /** SkillGroup */
+        SkillGroup: {
+            /** Items */
+            items?: string[];
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
         /** SkillOut */
         SkillOut: {
             /** Key */
             key: string | null;
             /** Title */
             title: string;
+            /** Titlefr */
+            titleFr?: string | null;
         };
         /** SkillVerdict */
         SkillVerdict: {
@@ -676,6 +1922,30 @@ export interface components {
             /** Verdict */
             verdict: string;
         };
+        /** Upcoming */
+        Upcoming: {
+            /** Company */
+            company: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nextaction */
+            nextAction: string;
+            /**
+             * Nextactionon
+             * Format: date
+             */
+            nextActionOn: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "to_apply" | "sent" | "followed_up" | "interview" | "offer" | "rejected" | "abandoned";
+            /** Title */
+            title: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -689,6 +1959,16 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** WeekCount */
+        WeekCount: {
+            /** Applied */
+            applied: number;
+            /**
+             * Weekstart
+             * Format: date
+             */
+            weekStart: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -698,6 +1978,174 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_applications_api_applications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationList"];
+                };
+            };
+        };
+    };
+    add_api_applications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    statistics_api_applications_stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationStats"];
+                };
+            };
+        };
+    };
+    read_api_applications__application_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_applications__application_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_api_applications__application_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     upload_cv_api_cv_post: {
         parameters: {
             query?: never;
@@ -762,6 +2210,68 @@ export interface operations {
             };
         };
     };
+    read_api_cv__cv_id__rewrites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cv_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewriteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_api_cv__cv_id__rewrites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cv_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewriteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -778,6 +2288,216 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    list_letters_api_letters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterList"];
+                };
+            };
+        };
+    };
+    create_api_letters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LetterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_api_letters__letter_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_letters__letter_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_api_letters__letter_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LetterPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_docx_api_letters__letter_id__docx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_pdf_api_letters__letter_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -866,6 +2586,26 @@ export interface operations {
             };
         };
     };
+    erase_everything_api_me_all_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EverythingErased"];
+                };
+            };
+        };
+    };
     erase_my_data_api_me_data_delete: {
         parameters: {
             query?: never;
@@ -882,6 +2622,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Erased"];
+                };
+            };
+        };
+    };
+    download_my_data_api_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -937,6 +2697,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfferAnalysis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_profile_api_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    save_profile_api_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
                 };
             };
             /** @description Validation Error */
@@ -1159,6 +2972,446 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuizResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_resumes_api_resumes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeList"];
+                };
+            };
+        };
+    };
+    create_api_resumes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adapt_to_offer_api_resumes_adapt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdaptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdaptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    from_cv_api_resumes_from_cv_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromCv"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_file_api_resumes_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_file_api_resumes_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_score_api_resumes_match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchScoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    score_api_resumes_score_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoreIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_api_resumes__resume_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_api_resumes__resume_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_resumes__resume_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_docx_api_resumes__resume_id__docx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_pdf_api_resumes__resume_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_rewrites__rewrite_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rewrite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_api_rewrites__rewrite_id__lines__index__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rewrite_id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LineChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewriteOut"];
                 };
             };
             /** @description Validation Error */

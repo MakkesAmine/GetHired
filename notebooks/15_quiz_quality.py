@@ -82,7 +82,7 @@ pd.Series(summary(first), name="first version").to_frame()
 
 # %% [markdown]
 # All 36 skills got a question the second model agreed with. **Reading them told another story.** A
-# first reading, by an AI model and not by a person of each trade, judged 7 of the 36 false or
+# first reading, not by a person of each trade, judged 7 of the 36 false or
 # ambiguous: the double-entry rule stated wrongly, an operating cash flow computed from the cash
 # balances, a fixed asset reduced by depreciation, a delivery network offered to scale an
 # application, a React method that is deprecated, two questions with two right answers. Agreement
@@ -253,7 +253,7 @@ print(f"{sum(r['question'] is not None for r in results)} accepted and "
 # %% [markdown]
 # ## 9. Reading version 3
 #
-# Again a first reading by an AI model, not by a person of each trade.
+# Again a first reading, not by a person of each trade.
 
 # %%
 MY_READING = {
@@ -314,7 +314,7 @@ print(f"requests of the checking model for a quiz of 12 questions: {checks:.0f};
       f"new quizzes a day: about {int(100 // checks)}")
 
 # %% [markdown]
-# A first reading, again by an AI model and not by a person of each trade:
+# A first reading, again not by a person of each trade:
 
 # %%
 V4_READING = {
@@ -351,7 +351,7 @@ print(trial["recheck"]["verdict"])
 # Three changes were tried against the settings above, on the same eight skills, at level 3: a
 # narrower definition of "advanced"; the same with a checker that reasons longer; the same with the
 # large model also writing. The questions were then mixed and read **without knowing which setting
-# wrote them** (an AI model's reading again). Wrong: the marked answer, the premise or an accepted
+# wrote them** (the same kind of reading again). Wrong: the marked answer, the premise or an accepted
 # second answer is false, or the question cannot be understood. Doubt: an expert would object.
 
 # %%
@@ -405,8 +405,8 @@ print(f"tokens: {seen['tokens']}")
 # - Each skill can get a question. Code checks and the two passes of the second model refuse part
 #   of what is written: repeated questions or answers, disagreements, choices that say the same
 #   thing.
-# - **The share of flawed questions did not go down with the review.** By a first reading (an AI
-#   model's, not a person's), 7 of 36 accepted questions were wrong or ambiguous in version 1 and
+# - **The share of flawed questions did not go down with the review.** By a first reading (not by a
+#   person of each trade), 7 of 36 accepted questions were wrong or ambiguous in version 1 and
 #   7 of 32 in version 3. In the small trial of version 4, 4 of 12 had a defect, one of them since
 #   fixed; twelve questions are too few to compare rates.
 # - Many of these mistakes are shared by the models, including one of another family.

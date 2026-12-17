@@ -35,6 +35,11 @@ def rules_from(settings) -> dict[str, Rule]:
             ("offers", settings.limit_offers),
             ("matches", settings.limit_matches),
             ("quizzes", settings.limit_quizzes),
+            ("export", settings.limit_export),
+            ("rewrites", settings.limit_rewrites),
+            ("writing", settings.limit_writing),
+            ("documents", settings.limit_documents),
+            ("score", settings.limit_score),
         )
     }
 
