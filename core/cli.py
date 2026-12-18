@@ -30,7 +30,7 @@ JUDGE_CACHE = Path(__file__).resolve().parents[1] / "data" / "cache" / "judge.js
 def load_models():
     """The skill finder, the embedder and the matching model, from the models/ folder."""
     from core.match_model import MatchModel
-    from core.models import MODELS, load_finder
+    from core.runtime import MODELS, load_finder
 
     finder, embedder = load_finder()
     return finder, embedder, MatchModel(MODELS / "matching")

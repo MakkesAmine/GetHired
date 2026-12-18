@@ -10,9 +10,25 @@ export interface WebEnv {
   /** The database that holds the `auth` schema. */
   databaseUrl: string;
   trustProxyHeaders: boolean;
+  /** How long a call to the API may last. A free server that is slow needs more than a minute. */
+  gatewayTimeoutSeconds: number;
 }
 
 const MIN_SECRET_CHARACTERS = 32;
+const DEFAULT_GATEWAY_TIMEOUT_SECONDS = 60;
+// Vercel stops a function after 300 seconds (Hobby plan): leave it a few seconds to answer.
+const MIN_GATEWAY_TIMEOUT_SECONDS = 10;
+const MAX_GATEWAY_TIMEOUT_SECONDS = 290;
+
+function seconds(env: Record<string, string | undefined>, name: string, fallback: number): number {
+  const text = env[name];
+  if (text === undefined || text === "") return fallback;
+  const value = /^\d+$/.test(text) ? Number(text) : Number.NaN;
+  if (!(value >= MIN_GATEWAY_TIMEOUT_SECONDS && value <= MAX_GATEWAY_TIMEOUT_SECONDS)) {
+    throw new Error(`${name} must be a whole number of seconds between ${MIN_GATEWAY_TIMEOUT_SECONDS} and ${MAX_GATEWAY_TIMEOUT_SECONDS}`);
+  }
+  return value;
+}
 
 function address(env: Record<string, string | undefined>, name: string, fallback: string): string {
   const value = (env[name] || fallback).replace(/\/+$/, "");
@@ -45,5 +61,6 @@ export function webEnv(env: Record<string, string | undefined> = process.env): W
     betterAuthSecret: secret(env, "BETTER_AUTH_SECRET"),
     databaseUrl,
     trustProxyHeaders: env.TRUST_PROXY_HEADERS === "true",
+    gatewayTimeoutSeconds: seconds(env, "GATEWAY_TIMEOUT_SECONDS", DEFAULT_GATEWAY_TIMEOUT_SECONDS),
   };
 }

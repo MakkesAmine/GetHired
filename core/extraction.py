@@ -101,12 +101,15 @@ def esco_entries(path) -> list[dict]:
 class SkillIndex:
     """Every name of every reference skill, with its vector."""
 
+    PART = 4096  # names compared at once: the memory of a search is (queries x PART) scores
+
     def __init__(self, entries: list[dict], vectors: np.ndarray):
         self.entries = entries
         self.owners = np.array(
             [position for position, entry in enumerate(entries) for _ in entry["names"]]
         )
-        self.vectors = vectors.astype(np.float32)
+        # Kept as given: a loaded index stays in half precision and is read from the disk.
+        self.vectors = vectors
         # A skill's own title wins over another skill that lists the same word as a synonym.
         self.exact: dict[str, int] = {}
         for names_of in (_titles, lambda entry: entry["names"]):
@@ -130,13 +133,26 @@ class SkillIndex:
     def load(cls, folder) -> "SkillIndex":
         folder = Path(folder)
         entries = json.loads((folder / "skills.json").read_text(encoding="utf-8"))
-        return cls(entries, np.load(folder / "vectors.npy"))
+        return cls(entries, np.load(folder / "vectors.npy", mmap_mode="r"))
 
     def nearest(self, queries: np.ndarray) -> list[tuple[int, float]]:
-        """For each query vector, the closest skill and how close it is."""
-        similarity = queries.astype(np.float32) @ self.vectors.T
-        best = similarity.argmax(axis=1)
-        return [(int(self.owners[n]), float(similarity[row, n])) for row, n in enumerate(best)]
+        """For each query vector, the closest skill and how close it is.
+
+        The names are compared part by part, keeping only the best score so far: the table of every
+        score (queries x 120,000 names, hundreds of MB for a long CV) never exists.
+        """
+        queries = queries.astype(np.float32)
+        rows = np.arange(len(queries))
+        best_score = np.full(len(queries), -np.inf, dtype=np.float32)
+        best_name = np.zeros(len(queries), dtype=np.int64)
+        for first in range(0, len(self.vectors), self.PART):
+            scores = queries @ self.vectors[first : first + self.PART].astype(np.float32).T
+            local = scores.argmax(axis=1)
+            top = scores[rows, local]
+            better = top > best_score  # strictly: on a tie the first name wins, as argmax does
+            best_score[better] = top[better]
+            best_name[better] = first + local[better]
+        return [(int(self.owners[n]), float(best_score[row])) for row, n in enumerate(best_name)]
 
 
 class SkillLinker:

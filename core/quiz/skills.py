@@ -17,6 +17,9 @@ from core.sections import split_sections
 from core.tools import DESCRIPTIONS, tool_key
 
 ESCO_FILE = Path(__file__).resolve().parents[2] / "data" / "raw" / "esco" / "skills.jsonl"
+# The same skills with only what a quiz reads (a third of the size): what the deployed server uses,
+# since the raw ESCO file is data, not part of the application. Made by training/build_catalog.py.
+CATALOG_FILE = Path(__file__).resolve().parents[2] / "models" / "skill-index" / "catalog.jsonl"
 # ESCO's groups of languages and of qualities ("work in teams", "attend to detail").
 UNTESTABLE_SCHEMES = ("skill-language-groups", "skill-transversal-groups")
 MAX_SKILLS = 4  # three questions each: twelve questions, about twelve minutes
@@ -56,13 +59,36 @@ class SkillCatalog:
             self.entries[key] = Details(key, "tool", tool, tool, description, description_fr)
 
     @classmethod
-    def load(cls, path: Path = ESCO_FILE) -> "SkillCatalog":
+    def load(cls, path: Path | None = None) -> "SkillCatalog":
+        """The slim file of the models when it exists, else the ESCO file of the data."""
+        path = path or (CATALOG_FILE if CATALOG_FILE.exists() else ESCO_FILE)
         lines = Path(path).read_text(encoding="utf-8").splitlines()
         return cls(json.loads(line) for line in lines)
 
     def details(self, key: str | None) -> Details | None:
         """None when the skill cannot be asked about."""
         return self.entries.get(key) if key else None
+
+
+def write_catalog(source: Path, target: Path) -> int:
+    """Writes, from the ESCO file, the skills a quiz can ask about with what it reads of them.
+    Returns how many. `SkillCatalog.load(target)` then gives what loading `source` gives."""
+    rows = []
+    for line in Path(source).read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        labels, description = row.get("labels") or {}, row.get("desc") or {}
+        if any(s.endswith(UNTESTABLE_SCHEMES) for s in row.get("schemes") or []):
+            continue
+        if not labels.get("en") or not description.get("en"):
+            continue
+        rows.append({
+            "uri": row["uri"],
+            "skillType": row.get("skillType"),
+            "labels": {"en": labels["en"], "fr": labels.get("fr")},
+            "desc": {"en": description["en"], "fr": description.get("fr")},
+        })
+    Path(target).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8")
+    return len(rows)
 
 
 def _count(words: set[str], text: str) -> int:

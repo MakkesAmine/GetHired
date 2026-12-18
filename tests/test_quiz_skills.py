@@ -1,5 +1,7 @@
 """Which skills a quiz asks about. The reference entries below are written for the test."""
 
+import json
+
 import numpy as np
 
 from core.extraction import Skill
@@ -141,3 +143,48 @@ def test_a_skill_used_in_a_project_counts_as_used():
     )
 
     assert chosen(offer, curriculum) == ["esco:k1", "esco:k0"]
+
+
+# ---- the slim file the deployed server reads instead of the 19 MB ESCO file ----
+
+
+def test_the_slim_catalog_behaves_exactly_like_the_full_one(tmp_path):
+    from core.quiz.skills import write_catalog
+
+    full = [{**r, "uri_extra": "x" * 500, "alt": {"en": ["a", "b"]}, "broader": ["0914"]} for r in ROWS]
+    full.append({"uri": "esco:nodesc", "labels": {"en": "no description"}, "desc": {}, "skillType": "knowledge"})
+    source = tmp_path / "skills.jsonl"
+    source.write_text("\n".join(json.dumps(r) for r in full), encoding="utf-8")
+    slim = tmp_path / "catalog.jsonl"
+
+    count = write_catalog(source, slim)
+
+    assert SkillCatalog.load(slim).entries == SkillCatalog(ROWS).entries
+    assert count == len(SkillCatalog(ROWS).entries) - len(DESCRIPTIONS)  # the tools are added when it is read
+    assert slim.stat().st_size < source.stat().st_size
+
+
+def test_the_slim_catalog_leaves_out_what_a_quiz_can_never_ask(tmp_path):
+    from core.quiz.skills import write_catalog
+
+    source = tmp_path / "skills.jsonl"
+    source.write_text("\n".join(json.dumps(r) for r in ROWS), encoding="utf-8")
+    slim = tmp_path / "catalog.jsonl"
+    write_catalog(source, slim)
+
+    kept = {json.loads(line)["uri"] for line in slim.read_text(encoding="utf-8").splitlines()}
+
+    assert "esco:team" not in kept  # a personal quality
+    assert "esco:arabic" not in kept  # a language
+    assert "esco:k0" in kept
+
+
+def test_the_catalog_is_read_from_the_models_when_they_are_there(tmp_path, monkeypatch):
+    from core.quiz import skills
+
+    slim = tmp_path / "catalog.jsonl"
+    slim.write_text(json.dumps(ROWS[0]), encoding="utf-8")
+    monkeypatch.setattr(skills, "CATALOG_FILE", slim)
+    monkeypatch.setattr(skills, "ESCO_FILE", tmp_path / "absent.jsonl")
+
+    assert skills.SkillCatalog.load().details("esco:k0") is not None

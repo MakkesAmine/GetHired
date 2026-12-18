@@ -216,6 +216,26 @@ describe("handleGatewayRequest", () => {
     expect(JSON.stringify(body)).not.toContain("127.0.0.1");
   });
 
+  it("gives up on a slow API after the time it was given, and says so in the same words as any outage", async () => {
+    reply = () => {}; // never answers
+    const started = Date.now();
+
+    const response = await handleGatewayRequest(get("cv/abc"), ["cv", "abc"], { ...deps, timeoutMs: 150 });
+
+    expect(response.status).toBe(502);
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+
+  it("waits for a slow API as long as it was allowed to", async () => {
+    reply = (_request, res) => {
+      setTimeout(() => res.writeHead(200, { "content-type": "application/json" }).end('{"ok":true}'), 300);
+    };
+
+    const response = await handleGatewayRequest(get("cv/abc"), ["cv", "abc"], { ...deps, timeoutMs: 5_000 });
+
+    expect(response.status).toBe(200);
+  });
+
   it("hands over a live stream as it comes, without waiting for the end", async () => {
     let finish!: () => void;
     const finished = new Promise<void>((resolve) => (finish = resolve));

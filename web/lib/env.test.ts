@@ -17,6 +17,7 @@ describe("webEnv", () => {
       betterAuthSecret: good.BETTER_AUTH_SECRET,
       databaseUrl: good.AUTH_DATABASE_URL,
       trustProxyHeaders: false,
+      gatewayTimeoutSeconds: 60,
     });
   });
 
@@ -46,5 +47,13 @@ describe("webEnv", () => {
   it("refuses an address that is not http or https", () => {
     expect(() => webEnv({ ...good, API_URL: "file:///etc/passwd" })).toThrow(/API_URL/);
     expect(() => webEnv({ ...good, SITE_URL: "javascript:alert(1)" })).toThrow(/SITE_URL/);
+  });
+
+  it("lets a slow server wait longer than a minute, within what the platform allows", () => {
+    expect(webEnv({ ...good, GATEWAY_TIMEOUT_SECONDS: "150" }).gatewayTimeoutSeconds).toBe(150);
+  });
+
+  it.each(["abc", "0", "5", "301", "-3", "1e3"])("refuses a gateway timeout of %s", (value) => {
+    expect(() => webEnv({ ...good, GATEWAY_TIMEOUT_SECONDS: value })).toThrow(/GATEWAY_TIMEOUT_SECONDS/);
   });
 });

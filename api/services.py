@@ -117,17 +117,17 @@ class Services:
 
 
 def load_services(settings) -> Services:
-    """The real models and database. Slow (the models weigh about 3 GB): done once, at start."""
+    """The real models and database. Slow (reading the models): done once, at start."""
     import random
 
     from sqlalchemy import create_engine
 
     from core.llm import PROVIDERS, LlmNotReady, LlmQuota, connect
     from core.match_model import MatchModel
-    from core.models import MODELS, load_finder
     from core.quiz import questions as q
     from core.quiz.generate import Generator
     from core.quiz.skills import SkillCatalog
+    from core.runtime import MODELS, load_finder
 
     finder, embedder = load_finder()
     folder = MODELS / "matching"

@@ -182,3 +182,38 @@ def test_a_word_that_only_looks_like_a_technical_name_is_not_one(linker):
     finder = SkillFinder(lambda sentences: [[] for _ in sentences], linker)
 
     assert finder.find("Javas and pythons live in the garden") == []
+
+
+def _whole_table(index, queries):
+    """The straightforward search: every score at once, the first best name on a tie."""
+    similarity = queries.astype(np.float32) @ index.vectors.astype(np.float32).T
+    best = similarity.argmax(axis=1)
+    return [(int(index.owners[n]), float(similarity[row, n])) for row, n in enumerate(best)]
+
+
+def test_searching_part_by_part_gives_the_answer_of_searching_the_whole_table(monkeypatch):
+    rng = np.random.default_rng(3)
+    entries = [{"key": f"k{i}", "title": f"t{i}", "names": [f"a{i}", f"b{i}", f"c{i}"]} for i in range(40)]
+    vectors = rng.standard_normal((120, 8)).astype(np.float32)
+    vectors[77] = vectors[5]  # the same name twice: on a tie, the first one wins
+    index = SkillIndex(entries, vectors)
+    queries = np.vstack([rng.standard_normal((30, 8)), vectors[[5, 77, 119, 0]]]).astype(np.float32)
+
+    monkeypatch.setattr(SkillIndex, "PART", 7)  # parts of 7 rows: many borders to cross
+
+    found = index.nearest(queries)
+
+    for (owner, score), (want_owner, want_score) in zip(found, _whole_table(index, queries), strict=True):
+        assert owner == want_owner
+        assert score == pytest.approx(want_score, abs=1e-6)
+
+
+def test_a_loaded_index_keeps_its_vectors_in_half_precision_without_copying_them(tmp_path):
+    entries = [{"key": "esco:js", "title": "JavaScript", "names": ["JavaScript"]}]
+    SkillIndex(entries, np.array([[1.0, 0.0, 0.0]], dtype=np.float32)).save(tmp_path)
+
+    loaded = SkillIndex.load(tmp_path)
+
+    assert loaded.vectors.dtype == np.float16
+    assert isinstance(loaded.vectors, np.memmap)  # read from the disk when needed, not held in memory
+    assert loaded.nearest(np.array([[1.0, 0.0, 0.0]], dtype=np.float32))[0][0] == 0

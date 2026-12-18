@@ -1,0 +1,30 @@
+# The API on Render (free plan). The interface goes on Vercel, the database on Neon.
+# Fill in the values marked "sync: false" in the Render dashboard, once, when the blueprint is created.
+services:
+  - type: web
+    name: gethired-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      # Where the image fetches the models when it is built (scripts/models_hub.py upload).
+      - key: MODELS_REPO
+        sync: false
+      # The database (Neon): postgresql+psycopg://user:password@host/name?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # The secret the interface signs its tokens with: the same value as AUTH_SECRET of the site.
+      - key: AUTH_SECRET
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      # A free server has a tenth of a processor: reading a CV takes about 10 seconds there.
+      - key: READING_TIMEOUT_SECONDS
+        value: "60"
+      - key: MAX_PARALLEL_ANALYSES
+        value: "1"
+      - key: API_DOCS
+        value: "false"

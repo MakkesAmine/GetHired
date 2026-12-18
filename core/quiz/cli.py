@@ -44,7 +44,7 @@ def questions_per_level(env_file: Path = ENV_FILE) -> int:
 
 
 def load_models():
-    from core.models import load_finder
+    from core.runtime import load_finder
 
     return load_finder()
 

@@ -1,4 +1,7 @@
-"""Loads the two models of phase 2 from disk. Nothing is downloaded and no code is fetched."""
+"""The two models of phase 2 with PyTorch: for training, the notebooks and a graphics card.
+
+The application runs them with ONNX Runtime instead (core/runtime.py): same answers, a tenth of the
+memory. Nothing is downloaded and no code is fetched."""
 
 import json
 import os
@@ -10,15 +13,9 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 import numpy as np
 import torch
 
+from core.constants import LINK_THRESHOLD, MAX_PIECES, MODELS
 from core.extraction import SkillFinder, SkillIndex, SkillLinker
 from ml.skills import tag_spans, word_predictions
-
-MODELS = Path(__file__).resolve().parents[1] / "models"
-MAX_PIECES = 256
-
-# Below this closeness a mention stays "unrecognised". Measured in notebook 14: links made by
-# meaning above 0.75 are about as often right as exact names; below it, precision collapses.
-LINK_THRESHOLD = 0.75
 
 
 def _best_device() -> str:

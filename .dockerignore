@@ -1,0 +1,11 @@
+# Only what the image needs goes into the build: everything else is left out.
+*
+!pyproject.toml
+!uv.lock
+!api
+!core
+!ml
+!docker/start.sh
+!scripts/models_hub.py
+**/__pycache__
+**/*.pyc

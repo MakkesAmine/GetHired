@@ -15,6 +15,8 @@ export interface GatewayDeps {
   siteOrigin: string;
   /** True only when the platform in front of us rewrites `x-forwarded-for` (Vercel does). */
   trustProxyHeaders: boolean;
+  /** How long a call may last, in milliseconds; a minute when it is not given. */
+  timeoutMs?: number;
   /** Who is calling, from the session cookie. `null` when nobody is. */
   getOwner: (request: Request) => Promise<GatewayOwner | null>;
 }
@@ -51,7 +53,7 @@ export async function handleGatewayRequest(request: Request, segments: string[],
   const hasBody = request.body !== null && request.method !== "GET" && request.method !== "HEAD";
   const url = `${deps.apiUrl}${target.path}${new URL(request.url).search}`;
   const ip = clientAddress(request.headers, deps.trustProxyHeaders);
-  const timeout = segments.at(-1) === "events" ? STREAM_TIMEOUT_MS : TIMEOUT_MS;
+  const timeout = segments.at(-1) === "events" ? STREAM_TIMEOUT_MS : (deps.timeoutMs ?? TIMEOUT_MS);
 
   const send = async () => {
     const token = await signApiToken({ secret: deps.secret, owner: owner.id, kind: owner.kind, ip });

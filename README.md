@@ -10,7 +10,8 @@ The scores are not given by a language model. They come from written rules and f
 models trained for this project (a skill extractor and a skill search), which run on the same
 machine as the server. The language model only writes text, and code checks that text.
 
-**Status:** it runs on your machine; it is not deployed. The language-model features use the free
+**Status:** it runs on your machine; it is not deployed yet, and the repository holds what is needed to
+put it online for free ([Put it online](#put-it-online)). The language-model features use the free
 tier of Groq (about 100 requests a day per model), so each person has a small daily allowance of
 rewrites, letters, imports and quizzes.
 
@@ -28,6 +29,7 @@ rewrites, letters, imports and quizzes.
 - [How it works](#how-it-works)
 - [Evaluation](#evaluation)
 - [Run it](#run-it)
+- [Put it online](#put-it-online)
 - [Reuse it](#reuse-it)
 - [Project layout](#project-layout)
 - [Tests](#tests)
@@ -87,7 +89,7 @@ and reported. A name, an e-mail, a phone number, links and an address are replac
 `[email]`… before any text goes to a language model. This is a pattern net, not a guarantee. The
 file itself is never kept, only its text.
 
-### Skills (`core/extraction.py`, `core/models.py`)
+### Skills (`core/extraction.py`, `core/runtime.py`)
 
 1. The text is cut into lines and sentences.
 2. A **fine-tuned mmBERT** marks the words that name a skill (a token classifier, BIO tags).
@@ -96,6 +98,15 @@ file itself is never kept, only its text.
 4. Each mention is linked to an ESCO skill: by its exact name, else by meaning with a **fine-tuned
    e5-small** (a similarity of 0.75 or more, measured on 2,172 annotated sentences), else it stays
    "not recognised".
+
+Both models run with ONNX Runtime, not PyTorch. `training/export_onnx.py` turns each one into a graph
+whose weights are 8-bit numbers (quantized by blocks of 32; the numbers that flow through the graph
+stay in floating point), a table of word vectors that is read from the disk when a word is looked
+up, and a tokenizer. Same scores as PyTorch on the same test sets (skill extractor, exact F1 on
+SkillSpan 0.590 against 0.586 and on Green 0.419 against 0.424; skill search, a sentence's skill in
+the top 10: 0.439 against 0.439, on the 2,787 held-out skills), and the process of the API goes from
+2.6 GB of memory to about 300 MB. Quantizing the numbers that flow through the graph too ("dynamic
+int8") was tried and lost 7 points of F1 on the extractor, so it is not used.
 
 ### The CV score (`core/cv_score.py`)
 
@@ -304,8 +315,10 @@ a self-test, not a proof.
 - Checking sentences is done by rules: it looks at figures, tools, names and strong words, not at
   meaning. Read every letter before sending it.
 - Quiz questions can be wrong, and a first reading found about one in five.
-- The models need about 2.6 GB of memory on a processor, and the free language-model tier is small:
-  this is a tool for a few people a day, not for a public.
+- The API takes about 350 MB of memory (2.6 GB with PyTorch). In a container limited to 512 MB and to a
+  tenth of a processor, as on a free host, reading a CV took 11 seconds, an offer 7 and a match 9, and
+  starting the server took about two minutes (measured, with the example CV). The free language-model
+  tier is small: this is a tool for a few people a day, not for a public.
 - Nothing here is legal advice: recruitment tools are classed as high risk by the European AI Act.
   GetHired is a self-assessment tool for the candidate and does not rank candidates for anyone else.
 
@@ -340,8 +353,9 @@ uv run python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 ### 2. The data and the models
 
-The application loads three models and an index from `models/`, which are not in this repository.
-You build them once:
+The application runs two ONNX models, an index and a match model, all from `models/`, which is not in
+this repository. You build them once (the PyTorch models of the first steps are only for training and
+for making the ONNX files):
 
 ```bash
 uv sync
@@ -355,8 +369,10 @@ training/.venv/Scripts/python.exe training/download_models.py   # about 8 GB, on
 training/.venv/Scripts/python.exe training/run.py 12            # skill extractor  -> models/skill-extractor
 training/.venv/Scripts/python.exe training/run.py 13            # skill search     -> models/skill-embedder
 training/.venv/Scripts/python.exe training/build_index.py       # ESCO vectors     -> models/skill-index
+uv run python training/build_catalog.py                         # what the quiz reads of ESCO -> models/skill-index
 training/.venv/Scripts/python.exe training/matching_data.py     # reads the CV-offer pairs once
 training/.venv/Scripts/python.exe training/run.py 14            # match model      -> models/matching
+uv run python training/export_onnx.py                           # what the API runs -> models/onnx (5 GB of memory)
 ```
 
 `training/run.py` runs a notebook of `training/notebooks/` gently (low priority, stopped if free
@@ -379,9 +395,9 @@ it the API keeps its counters in its own memory.
 uv run python -m api                                 # http://127.0.0.1:8000
 ```
 
-It listens on this computer only, and refuses to load the models when less than 3.5 GB of memory is
-free (`--min-free-gb 0` to start anyway). With a graphics card, run it on the card instead, which
-takes about 1.5 GB of memory and asks for 2 GB free:
+It listens on this computer only, and refuses to load the models when less than 0.4 GB of memory is
+free (`--min-free-gb 0` to start anyway). The PyTorch models can still be used, on a graphics card
+(they take about 1.5 GB of memory there):
 
 ```bash
 training/.venv/Scripts/python.exe scripts/run_api_gpu.py
@@ -399,7 +415,9 @@ npm start                                            # http://localhost:3000
 The e-mails (verification, forgotten password) go through any SMTP service: set `SMTP_URL` and
 `MAIL_FROM` in `web/.env.local`. With [Resend](https://resend.com), the address is
 `smtps://resend:<api-key>@smtp.resend.com:465`, and without a verified domain only the address of
-your own Resend account receives. On Windows, `scripts/set_email.ps1 -Resend` writes both lines and
+your own Resend account receives. With [Brevo](https://www.brevo.com) (300 messages a day for free) it is
+`smtp://<login>:<smtp key>@smtp-relay.brevo.com:587`, and `MAIL_FROM` must be an address verified in Brevo.
+On Windows, `scripts/set_email.ps1 -Resend` writes both lines and
 asks for the key without showing it. Without any SMTP service, run `node scripts/mail-catcher.mjs 1025`
 (from `web/`) and start the interface with `SMTP_URL=smtp://127.0.0.1:1025`: every message is printed, with its
 link. `node scripts/send-test-email.mjs you@example.com` sends a test.
@@ -410,6 +428,40 @@ link. `node scripts/send-test-email.mjs you@example.com` sends a test.
 uv run python -m core.cli my_cv.pdf offer.txt        # both scores, explained
 uv run python -m core.cli my_cv.pdf offer.txt --llm groq   # with the optional language model
 uv run python -m core.quiz my_cv.pdf offer.txt       # the quiz, in the terminal
+```
+
+## Put it online
+
+The free setup this was made for: the interface on [Vercel](https://vercel.com), the API on
+[Render](https://render.com) (a Docker image), the database on [Neon](https://neon.com), and any SMTP
+service for the e-mails. The files are in the repository: `Dockerfile`, `render.yaml`,
+`docker/start.sh` and `scripts/models_hub.py`.
+
+1. **The models**, once, to a private repository of the [Hugging Face Hub](https://huggingface.co)
+   (they are not in git, and one of them is trained on a data set without a license, so the
+   repository stays private). After `hf auth login`:
+   ```bash
+   uv run python scripts/models_hub.py upload --repo your-name/gethired-models --private
+   ```
+2. **The database** on Neon. Its address, with `?sslmode=require`, is `DATABASE_URL` for the API
+   (`postgresql+psycopg://...`) and `AUTH_DATABASE_URL` for the interface (`postgresql://...`). The API
+   makes its tables when it starts; the interface makes its own `auth` schema when it is first used.
+3. **The API** on Render: a new Blueprint from this repository (`render.yaml`). Give `MODELS_REPO`,
+   `DATABASE_URL`, `AUTH_SECRET` and `GROQ_API_KEY`, and add a secret file named `hf_token` holding a
+   read token of the Hub: the build fetches the models with it, and checks their sizes and SHA-256
+   against the manifest. A token is never given as a variable, which would stay readable in the image.
+4. **The interface** on Vercel: import the `web/` folder and set the variables of `web/.env.example`
+   (`API_URL` is the Render address, `AUTH_SECRET` the same value as the API's, `TRUST_PROXY_HEADERS=true`).
+   Set `GATEWAY_TIMEOUT_SECONDS=150`: a request that wakes a sleeping API waits for it to start;
+   Vercel stops a function after 300 seconds.
+
+What the free plans mean: Render's free service has 512 MB of memory (the API peaks at 452 MB in the
+container test, with a tenth of a processor) and sleeps after 15 minutes without a request: the first
+one waits about two minutes for the server to start, then a CV takes about ten seconds. That is
+enough to try the tool, not to serve many people. To try the image on this computer:
+
+```bash
+docker build --build-arg MODELS_SOURCE=local --build-context localmodels=./models -t gethired-api .
 ```
 
 ## Reuse it
@@ -428,22 +480,26 @@ uv run python -m core.quiz my_cv.pdf offer.txt       # the quiz, in the terminal
   `iat` and `exp` (15 minutes at most). `api/auth.py` is the reference.
 - **Another database.** Set `DATABASE_URL`; the migrations are in `api/migrations/`.
 - **Your own models.** The training notebooks (`training/notebooks/`) say what each model learns;
-  the application only needs the folders of `models/` they write.
+  the application only needs `models/onnx` (made by `training/export_onnx.py`), `models/skill-index`
+  and `models/matching`.
 
 ## Project layout
 
 ```
 api/            the FastAPI server: routes, database, limits, the tokens, writing quota
 core/           the reading of CVs, skills, scores, the writing with its check, documents, the quiz
+core/runtime.py     the two models run with ONNX Runtime (core/models.py: the same with PyTorch, for training)
 core/quiz/      question writing and checks (LangGraph), the bank, the session rules
 ml/             what the notebooks share: skill spans, retrieval metrics, small networks
-training/       the GPU environment, the notebooks 11 to 14, and the scripts that build the models
+training/       the GPU environment, the notebooks 11 to 14, and the scripts that build and export the models
 notebooks/      notebooks 08 to 10, 15 to 17: sector, salary, a network by hand, quiz, checks
 exploration/    the download of the public data sets, with their licenses
 web/            the Next.js interface, its gateway, the accounts, and its tests
 tests/          the Python tests
-scripts/        the commit check, the OpenAPI export, the sample CV, the GPU launcher, the e-mail setting
+scripts/        the commit check, the OpenAPI export, the sample CV, the GPU launcher, the e-mail setting,
+                the models' upload and download
 docker-compose.yml   PostgreSQL (and Redis, optional) on this computer
+Dockerfile, render.yaml, docker/   the image of the API and its description for Render
 ```
 
 The notebooks are `.py` files in the "percent" format with their executed `.ipynb` next to them;
@@ -458,18 +514,19 @@ npm test                       # the interface
 npm run typecheck
 ```
 
-- **1,179 Python tests** against a real PostgreSQL, with a scripted fake in place of the language
+- **1,227 Python tests** against a real PostgreSQL, with a scripted fake in place of the language
   model: every path of the quiz graph, the rewrite check and the letters runs without a model. They
   include attempts to read another person's data, forged tokens, trap files and the content of the
   logs.
-- **454 interface tests** (Vitest), 19 of which need a PostgreSQL (`TEST_AUTH_DATABASE_URL`), for the
+- **463 interface tests** (Vitest), 19 of which need a PostgreSQL (`TEST_AUTH_DATABASE_URL`), for the
   accounts, the gateway, the components and the pages.
 - A pre-commit hook refuses private notes, secrets, `.env` files, data files and personal details.
 
 ## Data and licenses
 
 Nothing below is included in this repository (`data/` and `models/` are not published), and the
-models are not published: one of them is trained on a data set that has no license.
+models are not published (the deployed server fetches them from a private repository): one of them is
+trained on a data set that has no license.
 
 - **ESCO v1.2.1** (skills and occupations): free reuse with the statement *"This service uses the
   ESCO classification of the European Commission."* A modified version must be marked as such.
