@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useToast } from "@/components/Toasts";
 import type { Adaptation, AdaptChange, Api, Country } from "@/lib/api/client";
@@ -61,6 +61,21 @@ export function AdaptPanel({ lang, dict, reasons, errors, client, name, language
   const [score, setScore] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  function show() {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", ""); // a browser without <dialog> methods (the tests)
+  }
+
+  function hide() {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (typeof dialog.close === "function") dialog.close();
+    else dialog.removeAttribute("open");
+  }
 
   const content = JSON.stringify(toData(draft));
   useEffect(() => {
@@ -120,8 +135,19 @@ export function AdaptPanel({ lang, dict, reasons, errors, client, name, language
   }
 
   return (
-    <section className="card panel adapt">
-      <h2>{dict.title}</h2>
+    <div className="adapttrigger">
+      <button className="btn" type="button" onClick={show}>
+        {dict.open}
+      </button>
+      <span className="sub">{dict.openHint}</span>
+      <dialog
+        ref={dialogRef}
+        className="adapt-dialog"
+        aria-labelledby="adapt-title"
+        onClick={(event) => event.target === event.currentTarget && hide()} // a click on the dim backdrop
+      >
+        <div className="adapt">
+      <h2 id="adapt-title">{dict.title}</h2>
       <p className="sub">{dict.intro}</p>
       <form onSubmit={propose} noValidate>
         <div className="formgrid">
@@ -213,6 +239,11 @@ export function AdaptPanel({ lang, dict, reasons, errors, client, name, language
           <p className="sub">{dict.copyNote}</p>
         </div>
       ) : null}
-    </section>
+        </div>
+        <button className="x btn ghost small" type="button" onClick={hide} aria-label={dict.close}>
+          ✕
+        </button>
+      </dialog>
+    </div>
   );
 }

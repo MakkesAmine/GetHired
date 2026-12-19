@@ -264,6 +264,9 @@ const fr = {
     contactsKeep: "Les enregistrer dans mon compte",
     contactsKept: "Coordonnées enregistrées.",
     adapt: {
+      open: "Adapter à une offre",
+      openHint: "Collez une offre : votre CV est ajusté, changement par changement.",
+      close: "Fermer",
       title: "Adapter à une offre",
       intro: "Collez l'offre : un modèle en ligne (Groq) propose un profil et des formulations, sans rien ajouter à votre CV ; chaque changement s'accepte séparément. Vos coordonnées ne lui sont pas envoyées.",
       offer: "Texte de l'offre",

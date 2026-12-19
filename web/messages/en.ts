@@ -265,6 +265,9 @@ const en: Dictionary = {
     contactsKeep: "Save them to my account",
     contactsKept: "Contact details saved.",
     adapt: {
+      open: "Adapt to an offer",
+      openHint: "Paste an offer: your CV is adjusted to it, change by change.",
+      close: "Close",
       title: "Adapt to an offer",
       intro: "Paste the offer: an online model (Groq) proposes a profile and wordings, adding nothing to your CV; each change is accepted on its own. Your contact details are not sent to it.",
       offer: "Text of the offer",

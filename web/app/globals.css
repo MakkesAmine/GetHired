@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes drift2{to{transform:translate3d(-12vmax,-8vmax,0) scale(1.15)}}
 
 /* Top bar --------------------------------------------------------------- */
-.bar{position:sticky;top:12px;z-index:30;margin:12px auto 0;width:min(1180px,calc(100% - 24px));display:flex;align-items:center;gap:16px;padding:10px 14px 10px 18px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--surface) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:var(--shadow)}
+.bar{container:bar/inline-size;position:sticky;top:12px;z-index:30;margin:12px auto 0;width:min(1180px,calc(100% - 24px));display:flex;align-items:center;gap:16px;padding:10px 14px 10px 18px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--surface) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:var(--shadow)}
 .logo{min-height:44px;display:flex;align-items:center;gap:8px;font:800 26px/1 var(--display);color:var(--text);text-decoration:none;letter-spacing:.01em}
 .logo svg{width:24px;height:24px}
 .steps{display:flex;gap:4px;margin:0 auto;padding:0;list-style:none;position:relative}
@@ -316,7 +316,9 @@ input[type=search]:focus,input[type=date]:focus,select:focus,.formgrid input:foc
 .navlink:hover{color:var(--text)}
 .navlink[aria-current=page]{color:var(--text);background:color-mix(in srgb,var(--amber) 16%,transparent)}
 .navlink,.btn.small{white-space:nowrap}
-@media (max-width:1320px){.navlink span{display:none}.navlink{padding:0 10px}}
+.navlink span{display:none}.navlink{padding:0 10px}
+/* The bar is at most 1180px wide whatever the screen: what fits is decided by its own width, not the screen's. */
+@container bar (max-width:1010px){.steps a span{display:none}.steps a{padding:8px 10px}}
 .tablewrap{overflow-x:auto;padding:6px 10px}
 .tablewrap table{width:100%;border-collapse:collapse;min-width:720px}
 .tablewrap th,.tablewrap td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -490,3 +492,18 @@ ul.chips{padding:0;margin:8px 0}
 .identity p{display:grid;flex:1;min-width:200px;margin:0}
 .identity p span{color:var(--muted);font-size:14px}
 .identity p strong{font-size:clamp(1.15rem,3vw,1.45rem);overflow-wrap:anywhere}
+
+/* Fields stay inside their card, buttons keep their distance from the text above ---------- */
+.field{min-width:0}
+.field input,.field select,.field textarea,.formgrid input,.formgrid select{width:100%;min-width:0;box-sizing:border-box}
+.dates{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.field + .row,.field + .btn{margin-top:18px}
+.alert + .row{margin-top:14px}
+
+/* "Adapt to an offer": a button at the top of the editor, a window for the rest ---------- */
+.adapttrigger{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.adapt-dialog{width:min(880px,calc(100% - 28px));max-height:calc(100dvh - 32px)}
+.adapt-dialog[open]{display:grid}
+.adapt-dialog .adapt{display:grid;gap:14px;padding:28px;max-height:calc(100dvh - 34px);overflow:auto;overscroll-behavior:contain}
+.adapt-dialog .adapt h2{padding-right:56px;margin:0}
+.adapt-dialog .x{z-index:1}

@@ -349,6 +349,10 @@ export function ResumeEditor({ lang, id, dict, errors, reasons, client = browser
 
       <div className="editor">
         <div className="editor-main">
+        {reasons ? (
+          <AdaptPanel lang={lang} dict={dict.adapt} reasons={reasons} errors={errors} client={client as AdaptApi} name={meta.name}
+            language={meta.language} country={meta.country} draft={draft} onDraft={setDraft} />
+        ) : null}
         <form className="card panel" onSubmit={(event) => (event.preventDefault(), void save())} noValidate>
           <div className="formgrid">
             <Field label={dict.name} value={meta.name} max={120} onChange={(name) => setMeta({ ...meta, name })} />
@@ -431,10 +435,6 @@ export function ResumeEditor({ lang, id, dict, errors, reasons, client = browser
             <Field label={dict.sections.interests} value={draft.interests} max={300} onChange={(interests) => set({ interests })} />
           </div>
         </form>
-        {reasons ? (
-          <AdaptPanel lang={lang} dict={dict.adapt} reasons={reasons} errors={errors} client={client as AdaptApi} name={meta.name}
-            language={meta.language} country={meta.country} draft={draft} onDraft={setDraft} />
-        ) : null}
         </div>
 
         <aside>

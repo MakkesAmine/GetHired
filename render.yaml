@@ -9,6 +9,20 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
+    # A new version is deployed at each commit, but only when something the API is made of changed: a change
+    # to the interface (web/) or to the README does not rebuild the image.
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - api/**
+        - core/**
+        - ml/**
+        - docker/**
+        - Dockerfile
+        - .dockerignore
+        - pyproject.toml
+        - uv.lock
+        - scripts/models_hub.py
     envVars:
       # Where the image fetches the models when it is built (scripts/models_hub.py upload).
       - key: MODELS_REPO

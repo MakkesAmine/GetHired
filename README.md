@@ -10,10 +10,12 @@ The scores are not given by a language model. They come from written rules and f
 models trained for this project (a skill extractor and a skill search), which run on the same
 machine as the server. The language model only writes text, and code checks that text.
 
-**Status:** it runs on your machine; it is not deployed yet, and the repository holds what is needed to
-put it online for free ([Put it online](#put-it-online)). The language-model features use the free
-tier of Groq (about 100 requests a day per model), so each person has a small daily allowance of
-rewrites, letters, imports and quizzes.
+**Status:** finished, and online as a demo on free plans: **[get-hired-flame.vercel.app](https://get-hired-flame.vercel.app)**
+(the interface on Vercel, the API on Render, the database on Neon; [Put it online](#put-it-online) says how).
+The free API server goes to sleep after 15 minutes without a visit: the first request waits about two
+minutes for it to start, then a CV takes about ten seconds. The language-model features use the free tier of
+Groq (about 100 requests a day per model, shared by every visitor), so each person has a small daily
+allowance of rewrites, letters, imports and quizzes. It also runs on your own machine ([Run it](#run-it)).
 
 | Your CV, scored | The match with an offer |
 |---|---|

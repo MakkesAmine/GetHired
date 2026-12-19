@@ -56,6 +56,7 @@ const click = async (element: HTMLElement) => {
 };
 const propose = async (api = fakeApi()) => {
   render(<Harness api={api} />);
+  await click(screen.getByRole("button", { name: fr.resumes.adapt.open }));
   fireEvent.change(screen.getByLabelText(fr.resumes.adapt.offer), { target: { value: "Nova cherche un analyste Python et Kubernetes." } });
   fireEvent.change(screen.getByLabelText(fr.resumes.adapt.company), { target: { value: "Nova" } });
   await click(screen.getByRole("button", { name: fr.resumes.adapt.propose }));
@@ -71,6 +72,30 @@ afterEach(() => {
 });
 
 describe("adapting a CV to an offer", () => {
+  it("is one button on the editor; the offer form opens in a window, not at the bottom of the page", async () => {
+    const { container } = render(<Harness api={fakeApi()} />);
+    const dialog = container.querySelector("dialog")!;
+    expect(dialog).not.toHaveAttribute("open");
+
+    await click(screen.getByRole("button", { name: fr.resumes.adapt.open }));
+
+    expect(dialog).toHaveAttribute("open");
+    expect(dialog).toContainElement(screen.getByLabelText(fr.resumes.adapt.offer));
+  });
+
+  it("closes with its own button, and keeps what was typed and proposed when it is opened again", async () => {
+    const { container } = render(<Harness api={fakeApi()} />);
+    const dialog = container.querySelector("dialog")!;
+    await click(screen.getByRole("button", { name: fr.resumes.adapt.open }));
+    fireEvent.change(screen.getByLabelText(fr.resumes.adapt.offer), { target: { value: "Nova cherche un analyste Python et Kubernetes." } });
+
+    await click(screen.getByRole("button", { name: fr.resumes.adapt.close }));
+    expect(dialog).not.toHaveAttribute("open");
+    await click(screen.getByRole("button", { name: fr.resumes.adapt.open }));
+
+    expect(screen.getByLabelText(fr.resumes.adapt.offer)).toHaveValue("Nova cherche un analyste Python et Kubernetes.");
+  });
+
   it("proposes changes, lists what is missing and gives the match score", async () => {
     const api = await propose();
 
